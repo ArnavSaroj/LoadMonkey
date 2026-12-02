@@ -5,7 +5,7 @@ type Metrics struct{
 	p90 float64
 	p95 float64
 	latency float64
-	request_no_response int
+	failedRequests int
 	total_requests int
 
 }

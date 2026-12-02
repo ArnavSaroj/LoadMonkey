@@ -4,7 +4,7 @@
 // versions:
 // 	protoc-gen-go v1.36.12
 // 	protoc        v7.35.1
-// source: streamMessages.proto
+// source: proto/streamMessages.proto
 
 package dataStreamingFiles
 
@@ -23,23 +23,76 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type AckStreaming struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// uint32 workerId=1;
+	// uint32 testId=2;
+	// uint32 testDuration=3;//in seconds
+	// string method=4;//https hardcoded for now
+	// //string body;
+	// string url=5;
+	// string timeoutRequest=6;//time after which worker assumes request has failed default 5 seconds
+	// string rampConfig=7  ;//static only for now
+	// use in another rpc
+	Success       bool `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AckStreaming) Reset() {
+	*x = AckStreaming{}
+	mi := &file_proto_streamMessages_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AckStreaming) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AckStreaming) ProtoMessage() {}
+
+func (x *AckStreaming) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_streamMessages_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AckStreaming.ProtoReflect.Descriptor instead.
+func (*AckStreaming) Descriptor() ([]byte, []int) {
+	return file_proto_streamMessages_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *AckStreaming) GetSuccess() bool {
+	if x != nil {
+		return x.Success
+	}
+	return false
+}
+
 type MessageRequest struct {
-	state        protoimpl.MessageState `protogen:"open.v1"`
-	WorkerId     uint32                 `protobuf:"varint,1,opt,name=workerId,proto3" json:"workerId,omitempty"`
-	TestId       uint32                 `protobuf:"varint,2,opt,name=testId,proto3" json:"testId,omitempty"`
-	TestDuration uint32                 `protobuf:"varint,3,opt,name=testDuration,proto3" json:"testDuration,omitempty"` //in seconds
-	Method       string                 `protobuf:"bytes,4,opt,name=method,proto3" json:"method,omitempty"`              //https hardcoded for now
-	// string body;
-	Url            string `protobuf:"bytes,5,opt,name=url,proto3" json:"url,omitempty"`
-	TimeoutRequest string `protobuf:"bytes,6,opt,name=timeoutRequest,proto3" json:"timeoutRequest,omitempty"` //time after which worker assumes request has failed default 5 seconds
-	RampConfig     string `protobuf:"bytes,7,opt,name=rampConfig,proto3" json:"rampConfig,omitempty"`         //static only for now
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	WorkerId       uint32                 `protobuf:"varint,1,opt,name=workerId,proto3" json:"workerId,omitempty"`
+	TestId         uint32                 `protobuf:"varint,2,opt,name=testId,proto3" json:"testId,omitempty"`
+	P99            int32                  `protobuf:"varint,3,opt,name=p99,proto3" json:"p99,omitempty"`
+	P95            int32                  `protobuf:"varint,4,opt,name=p95,proto3" json:"p95,omitempty"`
+	P90            int32                  `protobuf:"varint,5,opt,name=p90,proto3" json:"p90,omitempty"`
+	Latency        int32                  `protobuf:"varint,6,opt,name=latency,proto3" json:"latency,omitempty"`
+	FailedRequests int32                  `protobuf:"varint,7,opt,name=failedRequests,proto3" json:"failedRequests,omitempty"` //failed requests are request with no response
+	TotalRequests  int32                  `protobuf:"varint,8,opt,name=totalRequests,proto3" json:"totalRequests,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
 
 func (x *MessageRequest) Reset() {
 	*x = MessageRequest{}
-	mi := &file_streamMessages_proto_msgTypes[0]
+	mi := &file_proto_streamMessages_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -51,7 +104,7 @@ func (x *MessageRequest) String() string {
 func (*MessageRequest) ProtoMessage() {}
 
 func (x *MessageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_streamMessages_proto_msgTypes[0]
+	mi := &file_proto_streamMessages_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -64,7 +117,7 @@ func (x *MessageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MessageRequest.ProtoReflect.Descriptor instead.
 func (*MessageRequest) Descriptor() ([]byte, []int) {
-	return file_streamMessages_proto_rawDescGZIP(), []int{0}
+	return file_proto_streamMessages_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *MessageRequest) GetWorkerId() uint32 {
@@ -81,157 +134,56 @@ func (x *MessageRequest) GetTestId() uint32 {
 	return 0
 }
 
-func (x *MessageRequest) GetTestDuration() uint32 {
-	if x != nil {
-		return x.TestDuration
-	}
-	return 0
-}
-
-func (x *MessageRequest) GetMethod() string {
-	if x != nil {
-		return x.Method
-	}
-	return ""
-}
-
-func (x *MessageRequest) GetUrl() string {
-	if x != nil {
-		return x.Url
-	}
-	return ""
-}
-
-func (x *MessageRequest) GetTimeoutRequest() string {
-	if x != nil {
-		return x.TimeoutRequest
-	}
-	return ""
-}
-
-func (x *MessageRequest) GetRampConfig() string {
-	if x != nil {
-		return x.RampConfig
-	}
-	return ""
-}
-
-type MessageResponse struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	WorkerId       uint32                 `protobuf:"varint,1,opt,name=workerId,proto3" json:"workerId,omitempty"`
-	TestId         uint32                 `protobuf:"varint,2,opt,name=testId,proto3" json:"testId,omitempty"`
-	P99            int32                  `protobuf:"varint,3,opt,name=p99,proto3" json:"p99,omitempty"`
-	P95            int32                  `protobuf:"varint,4,opt,name=p95,proto3" json:"p95,omitempty"`
-	P90            int32                  `protobuf:"varint,5,opt,name=p90,proto3" json:"p90,omitempty"`
-	Latency        int32                  `protobuf:"varint,6,opt,name=latency,proto3" json:"latency,omitempty"`
-	FailedRequests int32                  `protobuf:"varint,7,opt,name=failedRequests,proto3" json:"failedRequests,omitempty"` //failed requests are request with no response
-	TotalRequests  int32                  `protobuf:"varint,8,opt,name=totalRequests,proto3" json:"totalRequests,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
-}
-
-func (x *MessageResponse) Reset() {
-	*x = MessageResponse{}
-	mi := &file_streamMessages_proto_msgTypes[1]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *MessageResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*MessageResponse) ProtoMessage() {}
-
-func (x *MessageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_streamMessages_proto_msgTypes[1]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use MessageResponse.ProtoReflect.Descriptor instead.
-func (*MessageResponse) Descriptor() ([]byte, []int) {
-	return file_streamMessages_proto_rawDescGZIP(), []int{1}
-}
-
-func (x *MessageResponse) GetWorkerId() uint32 {
-	if x != nil {
-		return x.WorkerId
-	}
-	return 0
-}
-
-func (x *MessageResponse) GetTestId() uint32 {
-	if x != nil {
-		return x.TestId
-	}
-	return 0
-}
-
-func (x *MessageResponse) GetP99() int32 {
+func (x *MessageRequest) GetP99() int32 {
 	if x != nil {
 		return x.P99
 	}
 	return 0
 }
 
-func (x *MessageResponse) GetP95() int32 {
+func (x *MessageRequest) GetP95() int32 {
 	if x != nil {
 		return x.P95
 	}
 	return 0
 }
 
-func (x *MessageResponse) GetP90() int32 {
+func (x *MessageRequest) GetP90() int32 {
 	if x != nil {
 		return x.P90
 	}
 	return 0
 }
 
-func (x *MessageResponse) GetLatency() int32 {
+func (x *MessageRequest) GetLatency() int32 {
 	if x != nil {
 		return x.Latency
 	}
 	return 0
 }
 
-func (x *MessageResponse) GetFailedRequests() int32 {
+func (x *MessageRequest) GetFailedRequests() int32 {
 	if x != nil {
 		return x.FailedRequests
 	}
 	return 0
 }
 
-func (x *MessageResponse) GetTotalRequests() int32 {
+func (x *MessageRequest) GetTotalRequests() int32 {
 	if x != nil {
 		return x.TotalRequests
 	}
 	return 0
 }
 
-var File_streamMessages_proto protoreflect.FileDescriptor
+var File_proto_streamMessages_proto protoreflect.FileDescriptor
 
-const file_streamMessages_proto_rawDesc = "" +
+const file_proto_streamMessages_proto_rawDesc = "" +
 	"\n" +
-	"\x14streamMessages.proto\x12\x0estreamMessages\"\xda\x01\n" +
+	"\x1aproto/streamMessages.proto\x12\x0estreamMessages\"(\n" +
+	"\fAckStreaming\x12\x18\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\"\xe2\x01\n" +
 	"\x0emessageRequest\x12\x1a\n" +
-	"\bworkerId\x18\x01 \x01(\rR\bworkerId\x12\x16\n" +
-	"\x06testId\x18\x02 \x01(\rR\x06testId\x12\"\n" +
-	"\ftestDuration\x18\x03 \x01(\rR\ftestDuration\x12\x16\n" +
-	"\x06method\x18\x04 \x01(\tR\x06method\x12\x10\n" +
-	"\x03url\x18\x05 \x01(\tR\x03url\x12&\n" +
-	"\x0etimeoutRequest\x18\x06 \x01(\tR\x0etimeoutRequest\x12\x1e\n" +
-	"\n" +
-	"rampConfig\x18\a \x01(\tR\n" +
-	"rampConfig\"\xe3\x01\n" +
-	"\x0fmessageResponse\x12\x1a\n" +
 	"\bworkerId\x18\x01 \x01(\rR\bworkerId\x12\x16\n" +
 	"\x06testId\x18\x02 \x01(\rR\x06testId\x12\x10\n" +
 	"\x03p99\x18\x03 \x01(\x05R\x03p99\x12\x10\n" +
@@ -241,28 +193,28 @@ const file_streamMessages_proto_rawDesc = "" +
 	"\x0efailedRequests\x18\a \x01(\x05R\x0efailedRequests\x12$\n" +
 	"\rtotalRequests\x18\b \x01(\x05R\rtotalRequests2o\n" +
 	"\x14dataStreamingService\x12W\n" +
-	"\x12getMetricsReadings\x12\x1e.streamMessages.messageRequest\x1a\x1f.streamMessages.messageResponse0\x01B\x1aZ\x18proto/dataStreamingFilesb\x06proto3"
+	"\x15StreamMetricsReadings\x12\x1e.streamMessages.messageRequest\x1a\x1c.streamMessages.AckStreaming(\x01B\x1aZ\x18proto/dataStreamingFilesb\x06proto3"
 
 var (
-	file_streamMessages_proto_rawDescOnce sync.Once
-	file_streamMessages_proto_rawDescData []byte
+	file_proto_streamMessages_proto_rawDescOnce sync.Once
+	file_proto_streamMessages_proto_rawDescData []byte
 )
 
-func file_streamMessages_proto_rawDescGZIP() []byte {
-	file_streamMessages_proto_rawDescOnce.Do(func() {
-		file_streamMessages_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_streamMessages_proto_rawDesc), len(file_streamMessages_proto_rawDesc)))
+func file_proto_streamMessages_proto_rawDescGZIP() []byte {
+	file_proto_streamMessages_proto_rawDescOnce.Do(func() {
+		file_proto_streamMessages_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_proto_streamMessages_proto_rawDesc), len(file_proto_streamMessages_proto_rawDesc)))
 	})
-	return file_streamMessages_proto_rawDescData
+	return file_proto_streamMessages_proto_rawDescData
 }
 
-var file_streamMessages_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
-var file_streamMessages_proto_goTypes = []any{
-	(*MessageRequest)(nil),  // 0: streamMessages.messageRequest
-	(*MessageResponse)(nil), // 1: streamMessages.messageResponse
+var file_proto_streamMessages_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_proto_streamMessages_proto_goTypes = []any{
+	(*AckStreaming)(nil),   // 0: streamMessages.AckStreaming
+	(*MessageRequest)(nil), // 1: streamMessages.messageRequest
 }
-var file_streamMessages_proto_depIdxs = []int32{
-	0, // 0: streamMessages.dataStreamingService.getMetricsReadings:input_type -> streamMessages.messageRequest
-	1, // 1: streamMessages.dataStreamingService.getMetricsReadings:output_type -> streamMessages.messageResponse
+var file_proto_streamMessages_proto_depIdxs = []int32{
+	1, // 0: streamMessages.dataStreamingService.StreamMetricsReadings:input_type -> streamMessages.messageRequest
+	0, // 1: streamMessages.dataStreamingService.StreamMetricsReadings:output_type -> streamMessages.AckStreaming
 	1, // [1:2] is the sub-list for method output_type
 	0, // [0:1] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
@@ -270,26 +222,26 @@ var file_streamMessages_proto_depIdxs = []int32{
 	0, // [0:0] is the sub-list for field type_name
 }
 
-func init() { file_streamMessages_proto_init() }
-func file_streamMessages_proto_init() {
-	if File_streamMessages_proto != nil {
+func init() { file_proto_streamMessages_proto_init() }
+func file_proto_streamMessages_proto_init() {
+	if File_proto_streamMessages_proto != nil {
 		return
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_streamMessages_proto_rawDesc), len(file_streamMessages_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_streamMessages_proto_rawDesc), len(file_proto_streamMessages_proto_rawDesc)),
 			NumEnums:      0,
 			NumMessages:   2,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
-		GoTypes:           file_streamMessages_proto_goTypes,
-		DependencyIndexes: file_streamMessages_proto_depIdxs,
-		MessageInfos:      file_streamMessages_proto_msgTypes,
+		GoTypes:           file_proto_streamMessages_proto_goTypes,
+		DependencyIndexes: file_proto_streamMessages_proto_depIdxs,
+		MessageInfos:      file_proto_streamMessages_proto_msgTypes,
 	}.Build()
-	File_streamMessages_proto = out.File
-	file_streamMessages_proto_goTypes = nil
-	file_streamMessages_proto_depIdxs = nil
+	File_proto_streamMessages_proto = out.File
+	file_proto_streamMessages_proto_goTypes = nil
+	file_proto_streamMessages_proto_depIdxs = nil
 }

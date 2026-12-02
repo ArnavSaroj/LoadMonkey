@@ -4,7 +4,7 @@
 // versions:
 // - protoc-gen-go-grpc v1.6.2
 // - protoc             v7.35.1
-// source: streamMessages.proto
+// source: proto/streamMessages.proto
 
 package dataStreamingFiles
 
@@ -21,14 +21,14 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	DataStreamingService_GetMetricsReadings_FullMethodName = "/streamMessages.dataStreamingService/getMetricsReadings"
+	DataStreamingService_StreamMetricsReadings_FullMethodName = "/streamMessages.dataStreamingService/StreamMetricsReadings"
 )
 
 // DataStreamingServiceClient is the client API for DataStreamingService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type DataStreamingServiceClient interface {
-	GetMetricsReadings(ctx context.Context, in *MessageRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[MessageResponse], error)
+	StreamMetricsReadings(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[MessageRequest, AckStreaming], error)
 }
 
 type dataStreamingServiceClient struct {
@@ -39,30 +39,24 @@ func NewDataStreamingServiceClient(cc grpc.ClientConnInterface) DataStreamingSer
 	return &dataStreamingServiceClient{cc}
 }
 
-func (c *dataStreamingServiceClient) GetMetricsReadings(ctx context.Context, in *MessageRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[MessageResponse], error) {
+func (c *dataStreamingServiceClient) StreamMetricsReadings(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[MessageRequest, AckStreaming], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &DataStreamingService_ServiceDesc.Streams[0], DataStreamingService_GetMetricsReadings_FullMethodName, cOpts...)
+	stream, err := c.cc.NewStream(ctx, &DataStreamingService_ServiceDesc.Streams[0], DataStreamingService_StreamMetricsReadings_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
-	x := &grpc.GenericClientStream[MessageRequest, MessageResponse]{ClientStream: stream}
-	if err := x.ClientStream.SendMsg(in); err != nil {
-		return nil, err
-	}
-	if err := x.ClientStream.CloseSend(); err != nil {
-		return nil, err
-	}
+	x := &grpc.GenericClientStream[MessageRequest, AckStreaming]{ClientStream: stream}
 	return x, nil
 }
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type DataStreamingService_GetMetricsReadingsClient = grpc.ServerStreamingClient[MessageResponse]
+type DataStreamingService_StreamMetricsReadingsClient = grpc.ClientStreamingClient[MessageRequest, AckStreaming]
 
 // DataStreamingServiceServer is the server API for DataStreamingService service.
 // All implementations must embed UnimplementedDataStreamingServiceServer
 // for forward compatibility.
 type DataStreamingServiceServer interface {
-	GetMetricsReadings(*MessageRequest, grpc.ServerStreamingServer[MessageResponse]) error
+	StreamMetricsReadings(grpc.ClientStreamingServer[MessageRequest, AckStreaming]) error
 	mustEmbedUnimplementedDataStreamingServiceServer()
 }
 
@@ -73,8 +67,8 @@ type DataStreamingServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedDataStreamingServiceServer struct{}
 
-func (UnimplementedDataStreamingServiceServer) GetMetricsReadings(*MessageRequest, grpc.ServerStreamingServer[MessageResponse]) error {
-	return status.Error(codes.Unimplemented, "method GetMetricsReadings not implemented")
+func (UnimplementedDataStreamingServiceServer) StreamMetricsReadings(grpc.ClientStreamingServer[MessageRequest, AckStreaming]) error {
+	return status.Error(codes.Unimplemented, "method StreamMetricsReadings not implemented")
 }
 func (UnimplementedDataStreamingServiceServer) mustEmbedUnimplementedDataStreamingServiceServer() {}
 func (UnimplementedDataStreamingServiceServer) testEmbeddedByValue()                              {}
@@ -97,16 +91,12 @@ func RegisterDataStreamingServiceServer(s grpc.ServiceRegistrar, srv DataStreami
 	s.RegisterService(&DataStreamingService_ServiceDesc, srv)
 }
 
-func _DataStreamingService_GetMetricsReadings_Handler(srv interface{}, stream grpc.ServerStream) error {
-	m := new(MessageRequest)
-	if err := stream.RecvMsg(m); err != nil {
-		return err
-	}
-	return srv.(DataStreamingServiceServer).GetMetricsReadings(m, &grpc.GenericServerStream[MessageRequest, MessageResponse]{ServerStream: stream})
+func _DataStreamingService_StreamMetricsReadings_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(DataStreamingServiceServer).StreamMetricsReadings(&grpc.GenericServerStream[MessageRequest, AckStreaming]{ServerStream: stream})
 }
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type DataStreamingService_GetMetricsReadingsServer = grpc.ServerStreamingServer[MessageResponse]
+type DataStreamingService_StreamMetricsReadingsServer = grpc.ClientStreamingServer[MessageRequest, AckStreaming]
 
 // DataStreamingService_ServiceDesc is the grpc.ServiceDesc for DataStreamingService service.
 // It's only intended for direct use with grpc.RegisterService,
@@ -117,10 +107,10 @@ var DataStreamingService_ServiceDesc = grpc.ServiceDesc{
 	Methods:     []grpc.MethodDesc{},
 	Streams: []grpc.StreamDesc{
 		{
-			StreamName:    "getMetricsReadings",
-			Handler:       _DataStreamingService_GetMetricsReadings_Handler,
-			ServerStreams: true,
+			StreamName:    "StreamMetricsReadings",
+			Handler:       _DataStreamingService_StreamMetricsReadings_Handler,
+			ClientStreams: true,
 		},
 	},
-	Metadata: "streamMessages.proto",
+	Metadata: "proto/streamMessages.proto",
 }

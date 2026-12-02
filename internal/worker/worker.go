@@ -43,12 +43,15 @@ func  NewWorker(id int,region_id region,config config.Config) (*Worker){
 return &Worker{
 Id:id,
 Mutex: sync.Mutex{},
+Region_id: region_id,
 Worker_status: 0,
 Metrics:*metric.New_metric() ,
 Config: config,
 }
 
 }
+
+//function to add metrics to the worker metrics
 
 
 
