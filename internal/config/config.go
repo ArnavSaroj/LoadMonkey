@@ -3,6 +3,8 @@ package config
 
 type http_method int
 
+
+
 const (
 	get    http_method = 1
 	post   http_method = 2
@@ -18,6 +20,7 @@ type Config struct {
 	// currently only taking static , will write enum for it later currenlty only takes 1 for static test as default
 	ramp_config int
 	Timeout     int
-	//regarding body need to see how well it can go , i have not decided atp of writing code if we need to convert body to json or not 
-	body        string
+	Concurrency int
+	//regarding body need to see how well it can go , i have not decided atp of writing code if we need to convert body to json or not
+	body      string
 }

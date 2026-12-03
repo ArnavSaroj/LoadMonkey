@@ -4,7 +4,6 @@ import (
 	"ArnavSaroj/LoadMonkey.git/internal/config"
 	Worker "ArnavSaroj/LoadMonkey.git/internal/worker"
 	pb "ArnavSaroj/LoadMonkey.git/proto"
-	"io"
 	"slices"
 	"sync"
 
@@ -15,52 +14,78 @@ import (
 
 type Cordinator struct {
 	workers []*Worker.Worker
-	mutex sync.Mutex
-	config config.Config
-	 TestId uint32
-pb.UnimplementedDataStreamingServiceServer
+	mutex   sync.Mutex
+	config  config.Config
+	TestId  uint32
+	Region []*Worker.Region
+	pb.UnimplementedDataStreamingServiceServer
 	//hearbeat will also come here will do that later
 
-
 }
 
-func (c * Cordinator)StreamMetricsReadings( stream grpc.ClientStreamingServer[MessageRequest,pb.AckStreaming])error{
-for{
-	msg,err:=stream.Recv()
+func NewCordinator(numWorkers uint32, config config.Config, testId uint32,region []*Worker.Region) *Cordinator {
 
-	if err==io.EOF{
-		return stream.SendAndClose(&pb.AckStreaming{
-			Success:true,
-		})
+	c := &Cordinator{
+
+		workers: make([]*Worker.Worker, 0, numWorkers),
+		mutex:   sync.Mutex{},
+		config:  config,
+		TestId:  testId,
+		Region:region ,
 	}
 
-	if err!=nil{
-		return err
+	for i := uint32(0); i < numWorkers; i++ {
+		w := Worker.NewWorker(int(i), c.Region[int(i)], config)
+
+		c.workers = append(c.workers, w)
 	}
-//process all the received messages 
-	 //check if its worker id is in the array and if not reject it  and test id are matching
 
-	if msg.workerId==nil{
-		return status.Error(codes.InvalidArgument,"Worker Id is nil")
+	return c
+}
+
+func (c *Cordinator) StreamMetricsReadings(stream grpc.ClientStreamingServer[pb.MessageRequest, pb.AckStreaming]) error {
+	for {
+		msg, err := stream.Recv()
+
+		if err == io.EOF {
+			return stream.SendAndClose(&pb.AckStreaming{
+				Success: true,
+			})
+		}
+
+		if err != nil {
+			return err
+		}
+		//process all the received messages
+		//check if its worker id is in the array and if not reject it  and test id are matching
+
+		if msg.workerId == nil {
+			return status.Error(codes.InvalidArgument, "Worker Id is nil")
+		}
+
+		if !slices.Contains(c.workers[:], msg.workerId) {
+			return status.Error(codes.NotFound, "The worker id not registered")
+		}
+
+		if c.TestId != msg.TestId {
+			return status.Error(codes.PermissionDenied, "Test id not belongs to this test")
+		}
+
+		if msg.Metrics[0] < 0 {
+			// log.Fatalf("Interval Id can't be less than 0")
+			return status.Error(codes.InvalidArgument, "Interval Id can't be less than 0")
+		}
+
+		if msg.Metrics[1] < 0 || msg.Metrics[2] < 0 || msg.Metrics[3] < 0 || msg.Metrics[4] < 0 || msg.Metrics[5] < 0 || msg.Metrics[6] < 0 {
+
+			return status.Error(codes.InvalidArgument, "Metrics cannot be less than 0")
+		}
+
+		//TODO func to process worker metrics
+
 	}
-	
-if !slices.Contains(c.workers[:],msg.workerId){
-	return status.Error(codes.NotFound,"The worker id not registered")
 }
 
-if c.TestId!=msg.TestId{
-return status.Error(codes.PermissionDenied,"Test id not belongs to this test")
-}
 
-if msg.p90<0||msg.p99<0||msg.p95<0||msg.latency<0||msg.failedRequests<0||msg.totalRequests<0{
-return status.Error(codes.InvalidArgument,"Metrics cannot be less than 0")
-}
-
-//func to add worker metrics
-
-
-
-}
-}
 
 

@@ -1,11 +1,12 @@
 package metric
 
 type Metrics struct{
+	interval_id uint32
 	p99 float64
 	p90 float64
 	p95 float64
 	latency float64
-	failedRequests int
+	failed_requests int
 	total_requests int
 
 }
@@ -15,3 +16,4 @@ func New_metric()(*Metrics){
 return &Metrics{};
 
 }
+
