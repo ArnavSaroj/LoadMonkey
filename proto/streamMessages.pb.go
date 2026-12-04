@@ -86,6 +86,7 @@ type MessageRequest struct {
 	Latency        int32                  `protobuf:"varint,6,opt,name=latency,proto3" json:"latency,omitempty"`
 	FailedRequests int32                  `protobuf:"varint,7,opt,name=failedRequests,proto3" json:"failedRequests,omitempty"` //failed requests are request with no response
 	TotalRequests  int32                  `protobuf:"varint,8,opt,name=totalRequests,proto3" json:"totalRequests,omitempty"`
+	IntervalId     uint32                 `protobuf:"varint,9,opt,name=intervalId,proto3" json:"intervalId,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -176,13 +177,20 @@ func (x *MessageRequest) GetTotalRequests() int32 {
 	return 0
 }
 
+func (x *MessageRequest) GetIntervalId() uint32 {
+	if x != nil {
+		return x.IntervalId
+	}
+	return 0
+}
+
 var File_proto_streamMessages_proto protoreflect.FileDescriptor
 
 const file_proto_streamMessages_proto_rawDesc = "" +
 	"\n" +
 	"\x1aproto/streamMessages.proto\x12\x0estreamMessages\"(\n" +
 	"\fAckStreaming\x12\x18\n" +
-	"\asuccess\x18\x01 \x01(\bR\asuccess\"\xe2\x01\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\"\x82\x02\n" +
 	"\x0emessageRequest\x12\x1a\n" +
 	"\bworkerId\x18\x01 \x01(\rR\bworkerId\x12\x16\n" +
 	"\x06testId\x18\x02 \x01(\rR\x06testId\x12\x10\n" +
@@ -191,7 +199,10 @@ const file_proto_streamMessages_proto_rawDesc = "" +
 	"\x03p90\x18\x05 \x01(\x05R\x03p90\x12\x18\n" +
 	"\alatency\x18\x06 \x01(\x05R\alatency\x12&\n" +
 	"\x0efailedRequests\x18\a \x01(\x05R\x0efailedRequests\x12$\n" +
-	"\rtotalRequests\x18\b \x01(\x05R\rtotalRequests2o\n" +
+	"\rtotalRequests\x18\b \x01(\x05R\rtotalRequests\x12\x1e\n" +
+	"\n" +
+	"intervalId\x18\t \x01(\rR\n" +
+	"intervalId2o\n" +
 	"\x14dataStreamingService\x12W\n" +
 	"\x15StreamMetricsReadings\x12\x1e.streamMessages.messageRequest\x1a\x1c.streamMessages.AckStreaming(\x01B\x1aZ\x18proto/dataStreamingFilesb\x06proto3"
 

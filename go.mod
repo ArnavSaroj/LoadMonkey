@@ -3,6 +3,7 @@ module ArnavSaroj/LoadMonkey.git
 go 1.26.2
 
 require (
+	golang.org/x/tools v0.49.0
 	google.golang.org/grpc v1.85.0
 	google.golang.org/protobuf v1.36.12
 )

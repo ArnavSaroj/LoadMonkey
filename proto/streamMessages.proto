@@ -30,7 +30,7 @@ int32 p90=5;
 int32 latency=6;
 int32 failedRequests=7;//failed requests are request with no response
 int32 totalRequests=8;
-
+uint32 intervalId=9;
 
 }
 

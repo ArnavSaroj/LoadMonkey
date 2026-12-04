@@ -4,7 +4,7 @@ import (
 	"ArnavSaroj/LoadMonkey.git/internal/config"
 	Worker "ArnavSaroj/LoadMonkey.git/internal/worker"
 	pb "ArnavSaroj/LoadMonkey.git/proto"
-	"slices"
+	"io"
 	"sync"
 
 	grpc "google.golang.org/grpc"
@@ -35,7 +35,7 @@ func NewCordinator(numWorkers uint32, config config.Config, testId uint32,region
 	}
 
 	for i := uint32(0); i < numWorkers; i++ {
-		w := Worker.NewWorker(int(i), c.Region[int(i)], config)
+		w := Worker.NewWorker(i, c.Region[int(i)], config)
 
 		c.workers = append(c.workers, w)
 	}
@@ -59,24 +59,34 @@ func (c *Cordinator) StreamMetricsReadings(stream grpc.ClientStreamingServer[pb.
 		//process all the received messages
 		//check if its worker id is in the array and if not reject it  and test id are matching
 
-		if msg.workerId == nil {
+		if msg.WorkerId == 0 {
 			return status.Error(codes.InvalidArgument, "Worker Id is nil")
 		}
 
-		if !slices.Contains(c.workers[:], msg.workerId) {
-			return status.Error(codes.NotFound, "The worker id not registered")
-		}
+var found bool=false
+
+for _,w:=range c.workers{
+	if w.Id==msg.WorkerId{
+		found=true;
+	}
+	break
+}
+
+if found==false{
+	return status.Error(codes.NotFound,"The worker is not registered")
+}
+
 
 		if c.TestId != msg.TestId {
 			return status.Error(codes.PermissionDenied, "Test id not belongs to this test")
 		}
 
-		if msg.Metrics[0] < 0 {
+		if msg.IntervalId < 0 {
 			// log.Fatalf("Interval Id can't be less than 0")
 			return status.Error(codes.InvalidArgument, "Interval Id can't be less than 0")
 		}
 
-		if msg.Metrics[1] < 0 || msg.Metrics[2] < 0 || msg.Metrics[3] < 0 || msg.Metrics[4] < 0 || msg.Metrics[5] < 0 || msg.Metrics[6] < 0 {
+		if msg.P90 < 0 || msg.P95 < 0 || msg.P99 < 0 || msg.Latency < 0 || msg.FailedRequests < 0 || msg.TotalRequests < 0 {
 
 			return status.Error(codes.InvalidArgument, "Metrics cannot be less than 0")
 		}
