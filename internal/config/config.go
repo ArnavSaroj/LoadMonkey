@@ -14,13 +14,14 @@ const (
 
 type Config struct {
 	URL         string
-	http_method http_method
+	Http_method http_method
 	//duration in seconds
 	Duration int
 	// currently only taking static , will write enum for it later currenlty only takes 1 for static test as default
-	ramp_config int
-	Timeout     int
+	Ramp_config int
+	Timeout     int //in seconds
 	Concurrency int//parallel requests sent by the worker
 	//regarding body need to see how well it can go , i have not decided atp of writing code if we need to convert body to json or not
-	body      string
+	
+	Body      string
 }
