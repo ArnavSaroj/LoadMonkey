@@ -24,4 +24,5 @@ type Config struct {
 	//regarding body need to see how well it can go , i have not decided atp of writing code if we need to convert body to json or not
 	
 	Body      string
+	TestId uint32
 }
