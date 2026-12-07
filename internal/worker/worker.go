@@ -5,12 +5,15 @@ import (
 	"ArnavSaroj/LoadMonkey.git/internal/metric"
 	dataStreamingFiles "ArnavSaroj/LoadMonkey.git/proto"
 	"context"
+	"errors"
 	"io"
 	"math"
 	"net/http"
 	"slices"
 	"sync"
 	"time"
+
+	"google.golang.org/grpc"
 )
 
 //custom enum type to define worker_status and later for region too
@@ -66,16 +69,36 @@ func NewWorker(id uint32, regionId *Region, config config.Config) *Worker {
 //1.Running processRequest
 //2.Calls aggregrator function and  Sends to the cordinator with intervalId
 
-func (w *Worker) RunWorker() error {
+func (w *Worker) RunWorker(ctx context.Context, stream grpc.ClientStreamingClient[dataStreamingFiles.MessageRequest, dataStreamingFiles.AckStreaming]) error {
 
-intervalId:=uint32(1)
-ctx:=context.Background()
+	intervalId := uint32(1)
+	ctx, cancel := context.WithTimeout(ctx, time.Duration(w.Config.Duration)*time.Second)
 
-//TODO currently send a grpc message every 4 seconds later we will include this in config
+	defer cancel()
 
+	results := w.processRequests(ctx)
+	batches := w.batchResults(results, w.Config.Interval)
 
+	for batch := range batches {
+		msg := w.processResults(batch, intervalId)
 
+		if err := stream.Send(msg); err != nil {
+			cancel()
+			//drain batches so batcher can exit
+			for range batches {
+			}
 
+			_, recvErr := stream.CloseAndRecv()
+			if recvErr != nil {
+				return recvErr
+			}
+			return err
+		}
+		intervalId++
+
+	}
+	_, err := stream.CloseAndRecv()
+	return err
 
 }
 
@@ -102,7 +125,7 @@ ctx:=context.Background()
 // 2.Spawn as many go routines as concurrency -Each go routine independently sends requests
 // 3.Aggregate all results and pass it to main Run
 // 4.Check that duration
-func (w *Worker) processRequests(ctx context.Context) ([]*RequestResult, error) {
+func (w *Worker) processRequests(ctx context.Context) <-chan *RequestResult {
 
 	var wg sync.WaitGroup
 
@@ -113,49 +136,67 @@ func (w *Worker) processRequests(ctx context.Context) ([]*RequestResult, error) 
 
 		go func(ctx context.Context) {
 			defer wg.Done()
+			for {
+				//passing and listening ctx if its done return otherwise timeout
+				select {
+				case <-ctx.Done():
+					return
+				default:
+				}
 
-			//passing and listening ctx if its done return otherwise timeout
-			select {
-			case <-ctx.Done():
-				return
-			default:
+				result := w.sendGetRequest(ctx) //test for only get first then later
+
+				if ctx.Err() != nil {
+					return
+				}
+
+				select {
+				case results <- result:
+					//When its waiting and test is over so its just stops waiting otherwise it continues waiting
+				case <-ctx.Done():
+					return //test over so exit
+				}
+
 			}
-
-			result, err := w.sendGetRequest(ctx) //test for only get first then later
-
-			if err == nil {
-				results <- result
-			}
-
 		}(ctx)
 
 	}
 
-	wg.Wait()
-	close(results)
+	go func() {
+		wg.Wait()
+		close(results)
+	}()
+	//A badger func continuosly batches the results
 
-	//Perform aggregation
+	// aggregatedResults := make([]*RequestResult, 0, w.Config.Concurrency)
 
-	aggregatedResults := make([]*RequestResult, 0, w.Config.Concurrency)
+	// for individualMetricResult := range results {
+	// 	aggregatedResults = append(aggregatedResults, individualMetricResult)
+	// }
 
-	for individualMetricResult := range results {
-		aggregatedResults = append(aggregatedResults, individualMetricResult)
-	}
+	// return aggregatedResults, nil
 
-	return aggregatedResults, nil
+	return results
 
 }
 
 // request for get func, returns status code only for now
-func (w *Worker) sendGetRequest(ctx context.Context) (*RequestResult, error) {
+func (w *Worker) sendGetRequest(ctx context.Context) *RequestResult {
 
 	startTime := time.Now()
 
 	//for duration passed a context from top
+	//TODO for optimization a trick to do later we are creating new http client per request not reusing it, pass it from top
+
 	req, err := http.NewRequestWithContext(ctx, "GET", w.Config.URL, nil) //for now in body passing nil
 
 	if err != nil {
-		return nil, err
+		return &RequestResult{
+			StatusCode: 0,
+			StartedAt:  startTime,
+			EndedAt:    time.Now(),
+			Error:      err,
+		}
 	}
 
 	//for timeout if response takes greater than this time
@@ -166,26 +207,31 @@ func (w *Worker) sendGetRequest(ctx context.Context) (*RequestResult, error) {
 	resp, err := client.Do(req)
 
 	if err != nil {
+
 		return &RequestResult{
-		StatusCode: 0,
-		StartedAt:  startTime,
-		EndedAt:    time.Now(),
-		Error:      err,
-	}, nil
+			StatusCode: 0,
+			StartedAt:  startTime,
+			EndedAt:    time.Now(),
+			Error:      err,
+		}
+
 	}
 
 	defer resp.Body.Close()
-
+	//read status code to decide to add where in metrics,all of these should be returned at end and should be collected for the metrics
+	statusCode := resp.StatusCode
 	_, err = io.ReadAll(resp.Body)
 
 	if err != nil {
-		return nil, err
+		return &RequestResult{
+			StatusCode: statusCode,
+			StartedAt:  startTime,
+			EndedAt:    time.Now(),
+			Error:      err,
+		}
 	}
 
 	endTime := time.Now()
-
-	//read status code to decide to add where in metrics,all of these should be returned at end and should be collected for the metrics
-	statusCode := resp.StatusCode
 
 	//TODO add to metrics for status code and eventually other details
 
@@ -194,7 +240,7 @@ func (w *Worker) sendGetRequest(ctx context.Context) (*RequestResult, error) {
 		StartedAt:  startTime,
 		EndedAt:    endTime,
 		Error:      nil,
-	}, nil
+	}
 
 }
 
@@ -208,46 +254,62 @@ func (w *Worker) processResults(requestResultArray []*RequestResult, intervalId 
 	var FailedRequests, TotalRequests int32
 	var latencyArray []int64
 
+	//clean up array before moving further
+	// requestResultArray = w.actualLength(requestResultArray)
 	//Get latency in an array and sort before doing anything
-slices.Sort(latencyArray)
 
 	for i := 0; i < len(requestResultArray); i++ {
 		sum = sum + (requestResultArray[i].EndedAt.Sub(requestResultArray[i].StartedAt).Milliseconds())
 
 		latencyArray = append(latencyArray, int64(requestResultArray[i].EndedAt.Sub(requestResultArray[i].StartedAt).Milliseconds()))
 	}
+
+	if len(requestResultArray) == 0 {
+		return &dataStreamingFiles.MessageRequest{
+			WorkerId:       w.Id,
+			TestId:         w.Config.TestId,
+			P99:            0,
+			P95:            0,
+			P90:            0,
+			Latency:        0,
+			FailedRequests: 0,
+			TotalRequests:  0,
+			IntervalId:     intervalId,
+		}
+	}
+
+	slices.Sort(latencyArray)
+
 	latency = int32(sum / int64(len(requestResultArray)))
 
 	//now calculate all p99,p95 and p90
-	lengthOfLatencyArray:=int32(len(latencyArray))
+	lengthOfLatencyArray := int32(len(latencyArray))
 
+	P90 = lerp(latencyArray, 90, lengthOfLatencyArray)
+	P95 = lerp(latencyArray, 95, lengthOfLatencyArray)
+	P99 = lerp(latencyArray, 99, lengthOfLatencyArray)
+	TotalRequests = lengthOfLatencyArray
 
-P90=lerp(latencyArray,90,lengthOfLatencyArray)
-P95=lerp(latencyArray,95,lengthOfLatencyArray)
-P99=lerp(latencyArray,99,lengthOfLatencyArray)
-TotalRequests=lengthOfLatencyArray
+	for i := range requestResultArray {
 
-//for now failed requests are those which  get status code of 4XX
-for i:=range requestResultArray{
-	
-	if requestResultArray[i].Error!=nil {
-		FailedRequests++;
+		if requestResultArray[i].Error != nil {
+
+			FailedRequests++
+
+		}
 	}
-}
 
-
-return &dataStreamingFiles.MessageRequest{
-WorkerId: w.Id,
-TestId: w.Config.TestId,
-P99: P99,
-P95: P95,
-P90:P90,
-Latency: latency,
-FailedRequests: FailedRequests,
-TotalRequests: TotalRequests,
-IntervalId: intervalId,
-}
-
+	return &dataStreamingFiles.MessageRequest{
+		WorkerId:       w.Id,
+		TestId:         w.Config.TestId,
+		P99:            P99,
+		P95:            P95,
+		P90:            P90,
+		Latency:        latency,
+		FailedRequests: FailedRequests,
+		TotalRequests:  TotalRequests,
+		IntervalId:     intervalId,
+	}
 
 }
 
@@ -255,15 +317,76 @@ IntervalId: intervalId,
 
 func lerp(latencies []int64, p int32, n int32) int32 {
 
-    position := (float64(p) / 100.0) * float64(n-1)
+	position := (float64(p) / 100.0) * float64(n-1)
 
-    lower := int(math.Floor(position))
-    upper := int(math.Ceil(position))
+	lower := int(math.Floor(position))
+	upper := int(math.Ceil(position))
 
-    fraction := position - float64(lower)
+	fraction := position - float64(lower)
 
-    value := float64(latencies[lower]) +
-        fraction*(float64(latencies[upper])-float64(latencies[lower]))
+	value := float64(latencies[lower]) +
+		fraction*(float64(latencies[upper])-float64(latencies[lower]))
 
-    return int32(value)
+	return int32(value)
+}
+
+// Badger func added later cos I forgot to do batchingg lmao
+func (w *Worker) batchResults(resultsInput <-chan *RequestResult, interval time.Duration) <-chan []*RequestResult {
+
+	//main channel
+	output := make(chan []*RequestResult, 1)
+
+	go func() {
+		defer close(output)
+		ticker := time.NewTicker(interval)
+		defer ticker.Stop()
+		//Little optimization so that batch has enough size
+		batch := make([]*RequestResult, 0, 1024)
+
+		for {
+			select {
+			//
+			case r, ok := <-resultsInput:
+				//if ok not true means Input channel is closed , so send whatever is left in batch and return to close(output)
+				if !ok {
+					if len(batch) > 0 {
+						output <- batch
+					}
+					return
+				}
+				// If ok true,append r to batch
+				batch = append(batch, r)
+				//4seconds have passed send batch to output
+			case <-ticker.C:
+				output <- batch
+				batch = make([]*RequestResult, 0, 1024) //make a fresh slice or reset
+
+			}
+		}
+
+	}()
+
+	return output
+
+}
+
+// func which removes all the noise from array and returns correct length.
+// Not needed any more but keep it just in case
+func (w *Worker) actualLength(requestResultArray []*RequestResult) []*RequestResult {
+
+	cleanedArray := make([]*RequestResult, 0, len(requestResultArray))
+
+	for i := range requestResultArray {
+
+		if requestResultArray[i].Error != nil {
+			if requestResultArray[i].Error != context.DeadlineExceeded {
+				cleanedArray = append(cleanedArray, requestResultArray[i])
+
+			}
+		} else {
+			cleanedArray = append(cleanedArray, requestResultArray[i])
+		}
+	}
+	return cleanedArray
+
 }
