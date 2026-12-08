@@ -5,12 +5,13 @@ import "time"
 type http_method int
 
 const (
-	get    http_method = 1
-	post   http_method = 2
-	delete http_method = 3
-	put    http_method = 4
+	get    http_method = 0
+	post   http_method = 1
+	delete http_method = 2
+	put    http_method =3
 )
 
+//this is one which the cordinator sends to the worker
 type Config struct {
 	URL         string
 	Http_method http_method

@@ -13,6 +13,7 @@ import (
 )
 
 type Cordinator struct {
+	cordinatorAddr string //address of cordinator read from env vars or supplied
 	workers []*Worker.Worker
 	mutex   sync.Mutex
 	config  config.Config
@@ -23,10 +24,10 @@ type Cordinator struct {
 
 }
 
-func NewCordinator(numWorkers uint32, config config.Config, testId uint32,region []*Worker.Region) *Cordinator {
+func NewCordinator(cordinatorAddr string  ,numWorkers uint32, config config.Config, testId uint32,region []*Worker.Region) *Cordinator {
 
 	c := &Cordinator{
-
+cordinatorAddr: cordinatorAddr,
 		workers: make([]*Worker.Worker, 0, numWorkers),
 		mutex:   sync.Mutex{},
 		config:  config,
@@ -35,7 +36,7 @@ func NewCordinator(numWorkers uint32, config config.Config, testId uint32,region
 	}
 
 	for i := uint32(0); i < numWorkers; i++ {
-		w := Worker.NewWorker(i, c.Region[int(i)], config)
+		w := Worker.NewWorker(i, c.Region[int(i)], config,)
 
 		c.workers = append(c.workers, w)
 	}
@@ -46,10 +47,10 @@ func NewCordinator(numWorkers uint32, config config.Config, testId uint32,region
 func (c *Cordinator) StreamMetricsReadings(stream grpc.ClientStreamingServer[pb.MessageRequest, pb.AckStreaming]) error {
 	for {
 		msg, err := stream.Recv()
-
+//change this to continously keep on sending responses
 		if err == io.EOF {
 			return stream.SendAndClose(&pb.AckStreaming{
-				Success: true,
+				Result: true,
 			})
 		}
 
@@ -81,10 +82,7 @@ if found==false{
 			return status.Error(codes.PermissionDenied, "Test id not belongs to this test")
 		}
 
-		if msg.IntervalId < 0 {
-			// log.Fatalf("Interval Id can't be less than 0")
-			return status.Error(codes.InvalidArgument, "Interval Id can't be less than 0")
-		}
+		
 
 		if msg.P90 < 0 || msg.P95 < 0 || msg.P99 < 0 || msg.Latency < 0 || msg.FailedRequests < 0 || msg.TotalRequests < 0 {
 

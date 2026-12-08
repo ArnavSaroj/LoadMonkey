@@ -5,7 +5,6 @@ import (
 	"ArnavSaroj/LoadMonkey.git/internal/metric"
 	dataStreamingFiles "ArnavSaroj/LoadMonkey.git/proto"
 	"context"
-	"errors"
 	"io"
 	"math"
 	"net/http"
@@ -25,15 +24,16 @@ type Region int
 
 const (
 	//more regions to be added later only india and usa europr for now
-	IND    Region = 1
-	USA    Region = 2
-	EUROPE Region = 3
+	IND    Region = iota
+	USA     
+	EUROPE  
 )
 
 const (
 	idle    worker_status = 0
 	working worker_status = 1
 	failed  worker_status = 2
+	waiting worker_status=3
 )
 
 type Worker struct {
@@ -43,6 +43,7 @@ type Worker struct {
 	RegionId      *Region
 	Metrics       []*metric.Metrics
 	Config        config.Config
+	selfConfigInfo selfConfigInfo
 }
 
 type RequestResult struct {
@@ -52,7 +53,12 @@ type RequestResult struct {
 	Error      error
 }
 
-func NewWorker(id uint32, regionId *Region, config config.Config) *Worker {
+type selfConfigInfo struct {
+	address string ;//format "localhost:5001"
+	cordinatorAddress string;//set by env var supplied at start
+}
+
+func NewWorker(id uint32, regionId *Region, config config.Config,selfConfigInfo selfConfigInfo) *Worker {
 
 	return &Worker{
 		Id:            id,
@@ -61,6 +67,7 @@ func NewWorker(id uint32, regionId *Region, config config.Config) *Worker {
 		Worker_status: 0,
 		Metrics:       []*metric.Metrics{},
 		Config:        config,
+		selfConfigInfo: selfConfigInfo,
 	}
 
 }

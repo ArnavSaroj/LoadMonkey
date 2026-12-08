@@ -1,0 +1,111 @@
+syntax="proto3";
+
+package serviceMessages;
+
+option go_package="/proto/processMessagesFiles";
+// This service contains all methods required for connection and config hence the name
+enum Http_method{
+    get =0;
+    post =1;
+    put=2;
+    delete=3
+};
+
+enum Region{
+	//more regions to be added later only india and usa europr for now
+	IND    Region = 1;
+	USA    Region = 2;
+	EUROPE Region = 3;
+};
+
+enum Worker_status{
+  	idle    Worker_status = 0;
+	working Worker_status = 1;
+	failed  Worker_status = 2;
+}
+
+message ConfigInfo {
+    workerId uint32=1;
+    testId uint32=2;
+    URL string =3;
+    Http_method =4;
+    Duration int=5;
+    RampConfig int=6 ;
+    Timeout int=7;
+    Concurrency int=8;
+    Body string =9;
+    TestId uint32=10;
+    Interval google.protobuf.Duration=11;
+
+
+}
+
+message ConfigAck{
+    workerId uint32=1;
+    testId uint32=2;
+bool result=3;
+
+
+}
+
+message StartTest{
+workerId uint32=1;
+testId uint32=2;
+begin bool =3;
+workerStatus string =4
+}
+
+message StartTestAck{
+workerId uint32=1;
+testId uint32=2;
+result bool=3;
+
+}
+
+
+
+message StopTest{
+workerId uint32=1;
+testId uint32=2;
+
+}
+
+
+message StopTestAck{
+workerId uint32=1;
+testId uint32=2;
+result bool=3;
+}
+
+message InquireWorker{
+    status string =1;
+}
+
+message InquireWorkerResponse{
+    workerId uint32=1;
+testId uint32=2;
+statusResponse string=3;
+WorkerStatus Worker_status=4;
+}
+
+message WorkerRegistration{
+    workerAddr string =1;//address sent by worker to cordinator on registration contains port also "localhost:4000"
+    region Region=2; 
+}
+
+message WorkerRegistrationAck{
+accepted bool =1;
+    workerId uint32=2;
+   //ad heart beat intervals later  
+
+}
+
+service processMessagesService{
+    rpc SendConfigInfo(ConfigInfo)returns (ConfigAck);
+
+rpc StartTest(StartTest)returns (StartTestAck);
+rpc StopTest(StopTest)returns (StopTestAck);
+rpc InquireWorker(InquireWorker)returns (InquireWorkerResponse);
+rpc WorkerRegistration(WorkerRegistration)returns(WorkerRegistrationAck)
+
+}
