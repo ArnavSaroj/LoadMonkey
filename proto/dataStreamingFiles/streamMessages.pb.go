@@ -34,7 +34,9 @@ type AckStreaming struct {
 	// string timeoutRequest=6;//time after which worker assumes request has failed default 5 seconds
 	// string rampConfig=7  ;//static only for now
 	// use in another rpc
-	Result        bool `protobuf:"varint,1,opt,name=result,proto3" json:"result,omitempty"`
+	Result        bool   `protobuf:"varint,1,opt,name=result,proto3" json:"result,omitempty"`
+	WorkerId      uint32 `protobuf:"varint,2,opt,name=workerId,proto3" json:"workerId,omitempty"`
+	TestId        uint32 `protobuf:"varint,3,opt,name=testId,proto3" json:"testId,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -74,6 +76,20 @@ func (x *AckStreaming) GetResult() bool {
 		return x.Result
 	}
 	return false
+}
+
+func (x *AckStreaming) GetWorkerId() uint32 {
+	if x != nil {
+		return x.WorkerId
+	}
+	return 0
+}
+
+func (x *AckStreaming) GetTestId() uint32 {
+	if x != nil {
+		return x.TestId
+	}
+	return 0
 }
 
 type MessageRequest struct {
@@ -188,9 +204,11 @@ var File_proto_streamMessages_proto protoreflect.FileDescriptor
 
 const file_proto_streamMessages_proto_rawDesc = "" +
 	"\n" +
-	"\x1aproto/streamMessages.proto\x12\x0estreamMessages\"&\n" +
+	"\x1aproto/streamMessages.proto\x12\x0estreamMessages\"Z\n" +
 	"\fAckStreaming\x12\x16\n" +
-	"\x06result\x18\x01 \x01(\bR\x06result\"\x82\x02\n" +
+	"\x06result\x18\x01 \x01(\bR\x06result\x12\x1a\n" +
+	"\bworkerId\x18\x02 \x01(\rR\bworkerId\x12\x16\n" +
+	"\x06testId\x18\x03 \x01(\rR\x06testId\"\x82\x02\n" +
 	"\x0emessageRequest\x12\x1a\n" +
 	"\bworkerId\x18\x01 \x01(\rR\bworkerId\x12\x16\n" +
 	"\x06testId\x18\x02 \x01(\rR\x06testId\x12\x10\n" +

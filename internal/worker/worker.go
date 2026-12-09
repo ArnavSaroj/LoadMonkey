@@ -3,7 +3,8 @@ package Worker
 import (
 	config "ArnavSaroj/LoadMonkey.git/internal/config"
 	"ArnavSaroj/LoadMonkey.git/internal/metric"
-	dataStreamingFiles "ArnavSaroj/LoadMonkey.git/proto"
+	dataStreamingFiles "ArnavSaroj/LoadMonkey.git/proto/dataStreamingFiles"
+	"ArnavSaroj/LoadMonkey.git/proto/processMessageFiles"
 	"context"
 	"io"
 	"math"
@@ -13,6 +14,8 @@ import (
 	"time"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 //custom enum type to define worker_status and later for region too
@@ -24,26 +27,27 @@ type Region int
 
 const (
 	//more regions to be added later only india and usa europr for now
-	IND    Region = iota
-	USA     
-	EUROPE  
+	IND Region = iota
+	USA
+	EUROPE
 )
 
 const (
 	idle    worker_status = 0
 	working worker_status = 1
 	failed  worker_status = 2
-	waiting worker_status=3
+	waiting worker_status = 3
 )
 
 type Worker struct {
-	Id            uint32
-	Mutex         sync.Mutex
-	Worker_status worker_status
-	RegionId      *Region
-	Metrics       []*metric.Metrics
-	Config        config.Config
+	Id             uint32
+	Mutex          sync.Mutex
+	Worker_status  worker_status
+	RegionId       *Region
+	Metrics        []*metric.Metrics
+	Config         config.Config
 	selfConfigInfo selfConfigInfo
+	running        bool
 }
 
 type RequestResult struct {
@@ -54,20 +58,21 @@ type RequestResult struct {
 }
 
 type selfConfigInfo struct {
-	address string ;//format "localhost:5001"
-	cordinatorAddress string;//set by env var supplied at start
+	address           string //format "localhost:5001"
+	cordinatorAddress string //set by env var supplied at start
 }
 
-func NewWorker(id uint32, regionId *Region, config config.Config,selfConfigInfo selfConfigInfo) *Worker {
+func NewWorker(id uint32, regionId *Region, config config.Config, selfConfigInfo selfConfigInfo) *Worker {
 
 	return &Worker{
-		Id:            id,
-		Mutex:         sync.Mutex{},
-		RegionId:      regionId,
-		Worker_status: 0,
-		Metrics:       []*metric.Metrics{},
-		Config:        config,
+		Id:             id,
+		Mutex:          sync.Mutex{},
+		RegionId:       regionId,
+		Worker_status:  0,
+		Metrics:        []*metric.Metrics{},
+		Config:         config,
 		selfConfigInfo: selfConfigInfo,
+		running:        false,
 	}
 
 }
@@ -397,3 +402,106 @@ func (w *Worker) actualLength(requestResultArray []*RequestResult) []*RequestRes
 	return cleanedArray
 
 }
+
+//Grpc messages definition
+
+func (w *Worker) SendConfigInfo(ctx context.Context, configInfo *processMessageFiles.ConfigInfo) (*processMessageFiles.ConfigAck, error) {
+
+	w.Mutex.Lock()
+	defer w.Mutex.Unlock()
+
+	if w.running {
+		return nil, status.Error(codes.FailedPrecondition, "Test already running")
+	}
+
+	if configInfo.WorkerId != w.Id {
+		return nil, status.Error(codes.NotFound, "Worker Id doesnt belong to this worker , incorrect Id")
+	}
+
+	if configInfo.URL == "" {
+		return nil, status.Error(codes.InvalidArgument, "url cannot be empty")
+	}
+
+	//include in worker config
+	w.Config.URL = configInfo.URL
+	w.Config.Http_method = config.Http_method(configInfo.HttpMethod)
+	w.Config.Duration = int(configInfo.Duration)
+	w.Config.Timeout = int(configInfo.Timeout)
+	w.Config.Concurrency = int(configInfo.Concurrency)
+	w.Config.Body = configInfo.Body
+	w.Config.Ramp_config = int(configInfo.RampConfig)
+	w.Config.TestId = configInfo.TestId
+	w.Config.Interval = configInfo.Interval.AsDuration()
+
+	return &processMessageFiles.ConfigAck{
+		WorkerId: w.Id,
+		TestId: w.Config.TestId,
+		Result: true,
+	}, nil
+}
+
+//this converts running to true
+func (w* Worker)StartTestMessage(ctx context.Context,startTestInfo *processMessageFiles.StartTest)(*processMessageFiles.StartTestAck,error){
+
+	w.Mutex.Lock()
+defer w.Mutex.Unlock()
+
+if startTestInfo.WorkerId!=w.Id{
+	return nil,status.Error(codes.NotFound,"WorkerId not belong to this id ")
+}
+
+if startTestInfo.TestId!=w.Config.TestId{
+	return nil,status.Error(codes.NotFound,"Incorrect test id")
+}
+
+if startTestInfo.Begin==true{
+	w.running=true
+}
+
+return &processMessageFiles.StartTestAck{
+	WorkerId: w.Id,
+	TestId: w.Config.TestId,
+	Result: true,
+},nil
+
+
+}
+
+
+func (w * Worker)StopTestMessage(ctx context.Context,stopTestInfo *processMessageFiles.StopTest)(*processMessageFiles.StopTestAck,error){
+
+		w.Mutex.Lock()
+defer w.Mutex.Unlock()
+
+if stopTestInfo.WorkerId!=w.Id{
+	return nil,status.Error(codes.NotFound,"WorkerId not belong to this id ")
+}
+
+if stopTestInfo.TestId!=w.Config.TestId{
+	return nil,status.Error(codes.NotFound,"Incorrect test id")
+}
+
+w.running=false;
+
+return &processMessageFiles.StopTestAck{
+	WorkerId: w.Id,
+	TestId: w.Config.TestId,
+	Result: true,
+},nil
+
+}
+
+func (w *Worker)InquireWorkerMessage(ctx context.Context,inquireMsg *processMessageFiles.InquireWorker)(*processMessageFiles.InquireWorkerResponse,error){
+
+
+return &processMessageFiles.InquireWorkerResponse{
+	WorkerId: w.Id,
+	TestId: w.Config.TestId,
+	StatusResponse: "Alive",
+	WorkerStatus: processMessageFiles.WorkerStatus(w.Worker_status),
+},nil
+
+
+
+}
+

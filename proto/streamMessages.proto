@@ -17,9 +17,9 @@ message AckStreaming{
 // string timeoutRequest=6;//time after which worker assumes request has failed default 5 seconds
 // string rampConfig=7  ;//static only for now 
 //use in another rpc
-bool result=1;
-workerId=2;
-testId=3;
+bool result  =1;
+uint32 workerId =2;
+uint32 testId =3;
 }
 
 message messageRequest{

@@ -20,6 +20,14 @@ These are a set of issues which are open or require me to look more without this
 
 10.One grpc which cordinator sends on long no response inquiring about worker status:Done
 
+11.send config info server implementation :done
+
+12.start and stop  test message server implementation :done
+
+13.inquire worker message server worker impelemnetation:
+
+14.Worker REgistrattion Cordinator implemenetation
+
 Most Imp:
 Set of proceses running which will register themselves with cordinator -Ongoing
 

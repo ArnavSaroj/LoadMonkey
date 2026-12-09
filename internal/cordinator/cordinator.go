@@ -3,7 +3,9 @@ package Cordinator
 import (
 	"ArnavSaroj/LoadMonkey.git/internal/config"
 	Worker "ArnavSaroj/LoadMonkey.git/internal/worker"
-	pb "ArnavSaroj/LoadMonkey.git/proto"
+	dataStreamingFiles "ArnavSaroj/LoadMonkey.git/proto/dataStreamingFiles"
+	processMessageFiles "ArnavSaroj/LoadMonkey.git/proto/processMessageFiles"
+	"context"
 	"io"
 	"sync"
 
@@ -19,7 +21,8 @@ type Cordinator struct {
 	config  config.Config
 	TestId  uint32
 	Region []*Worker.Region
-	pb.UnimplementedDataStreamingServiceServer
+	dataStreamingFiles.UnimplementedDataStreamingServiceServer
+	processMessageFiles.UnimplementedProcessMessagesServiceServer
 	//hearbeat will also come here will do that later
 
 }
@@ -44,12 +47,12 @@ cordinatorAddr: cordinatorAddr,
 	return c
 }
 
-func (c *Cordinator) StreamMetricsReadings(stream grpc.ClientStreamingServer[pb.MessageRequest, pb.AckStreaming]) error {
+func (c *Cordinator) StreamMetricsReadings(stream grpc.ClientStreamingServer[dataStreamingFiles.MessageRequest, dataStreamingFiles.AckStreaming]) error {
 	for {
 		msg, err := stream.Recv()
 //change this to continously keep on sending responses
 		if err == io.EOF {
-			return stream.SendAndClose(&pb.AckStreaming{
+			return stream.SendAndClose(&dataStreamingFiles.AckStreaming{
 				Result: true,
 			})
 		}
@@ -93,6 +96,9 @@ if found==false{
 
 	}
 }
+
+
+
 
 
 

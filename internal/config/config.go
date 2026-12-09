@@ -2,19 +2,19 @@ package config
 
 import "time"
 
-type http_method int
+type Http_method int
 
 const (
-	get    http_method = 0
-	post   http_method = 1
-	delete http_method = 2
-	put    http_method =3
+	get    Http_method = 0
+	post   Http_method = 1
+	delete Http_method = 2
+	put    Http_method =3
 )
 
 //this is one which the cordinator sends to the worker
 type Config struct {
 	URL         string
-	Http_method http_method
+	Http_method Http_method
 	//duration in seconds
 	Duration int
 	// currently only taking static , will write enum for it later currenlty only takes 1 for static test as default
