@@ -1,59 +1,100 @@
-package Cordinator
+package cordinator
 
 import (
 	"ArnavSaroj/LoadMonkey.git/internal/config"
-	Worker "ArnavSaroj/LoadMonkey.git/internal/worker"
+	"ArnavSaroj/LoadMonkey.git/internal/metric"
+	"log"
+
 	dataStreamingFiles "ArnavSaroj/LoadMonkey.git/proto/dataStreamingFiles"
 	processMessageFiles "ArnavSaroj/LoadMonkey.git/proto/processMessageFiles"
 	"context"
 	"io"
 	"sync"
+	"time"
 
 	grpc "google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/durationpb"
 )
+
+type worker_status int
+type Region int
+
+const (
+	idle    worker_status = 0
+	working worker_status = 1
+	failed  worker_status = 2
+	waiting worker_status = 3
+)
+
+const (
+	//more regions to be added later only india and usa europr for now
+	REGION_UNSPECIFIED Region = iota
+	IND
+	USA
+	EUROPE
+)
+
+type WorkerInfo struct {
+	workerId      uint32
+	workerStatus  worker_status
+	workerAddr    string
+	Region        Region
+	LastHeartBeat time.Time
+	Metrics       []*metric.Metrics
+}
 
 type Cordinator struct {
 	cordinatorAddr string //address of cordinator read from env vars or supplied
-	workers []*Worker.Worker
-	mutex   sync.Mutex
-	config  config.Config
-	TestId  uint32
-	Region []*Worker.Region
+	WorkersInfo    []*WorkerInfo
+	Mutex          sync.Mutex
+	Config         config.Config
+	TestId         uint32
 	dataStreamingFiles.UnimplementedDataStreamingServiceServer
-	processMessageFiles.UnimplementedProcessMessagesServiceServer
+	processMessageFiles.UnimplementedRegistrationMessageServiceServer
 	//hearbeat will also come here will do that later
 
 }
 
-func NewCordinator(cordinatorAddr string  ,numWorkers uint32, config config.Config, testId uint32,region []*Worker.Region) *Cordinator {
+func NewWorkerInfo(workerId uint32, worker_status worker_status, workerAddr string, region Region) *WorkerInfo {
+	return &WorkerInfo{
+		workerId:      workerId,
+		workerStatus:  worker_status,
+		workerAddr:    workerAddr,
+		Region:        region,
+		LastHeartBeat: time.Now(),
+		Metrics:       make([]*metric.Metrics, 0),
+	}
+}
+
+func NewCordinator(cordinatorAddr string,  config config.Config, testId uint32) *Cordinator {
 
 	c := &Cordinator{
-cordinatorAddr: cordinatorAddr,
-		workers: make([]*Worker.Worker, 0, numWorkers),
-		mutex:   sync.Mutex{},
-		config:  config,
-		TestId:  testId,
-		Region:region ,
-	}
-
-	for i := uint32(0); i < numWorkers; i++ {
-		w := Worker.NewWorker(i, c.Region[int(i)], config,)
-
-		c.workers = append(c.workers, w)
+		cordinatorAddr: cordinatorAddr,
+		WorkersInfo:    make([]*WorkerInfo, 0),
+		Mutex:          sync.Mutex{},
+		Config:         config,
+		TestId:         testId,
 	}
 
 	return c
 }
 
 func (c *Cordinator) StreamMetricsReadings(stream grpc.ClientStreamingServer[dataStreamingFiles.MessageRequest, dataStreamingFiles.AckStreaming]) error {
+
+
+	var workerId uint32
 	for {
 		msg, err := stream.Recv()
-//change this to continously keep on sending responses
+
+		workerId=msg.GetWorkerId()
+
 		if err == io.EOF {
 			return stream.SendAndClose(&dataStreamingFiles.AckStreaming{
-				Result: true,
+				Result:   true,
+				WorkerId: workerId,
+				TestId:   c.TestId,
 			})
 		}
 
@@ -67,39 +108,137 @@ func (c *Cordinator) StreamMetricsReadings(stream grpc.ClientStreamingServer[dat
 			return status.Error(codes.InvalidArgument, "Worker Id is nil")
 		}
 
-var found bool=false
+		var found bool = false
 
-for _,w:=range c.workers{
-	if w.Id==msg.WorkerId{
-		found=true;
-	}
-	break
-}
+		for _, w := range c.WorkersInfo {
+			if w.workerId == workerId {
+				found = true
+				break
+			}
 
-if found==false{
-	return status.Error(codes.NotFound,"The worker is not registered")
-}
+		}
 
+		if found == false {
+			return status.Error(codes.NotFound, "The worker is not registered")
+		}
 
 		if c.TestId != msg.TestId {
 			return status.Error(codes.PermissionDenied, "Test id not belongs to this test")
 		}
-
-		
 
 		if msg.P90 < 0 || msg.P95 < 0 || msg.P99 < 0 || msg.Latency < 0 || msg.FailedRequests < 0 || msg.TotalRequests < 0 {
 
 			return status.Error(codes.InvalidArgument, "Metrics cannot be less than 0")
 		}
 
-		//TODO func to process worker metrics
+		//TODO A trim func which trims last of the oldest metrics on its own otherwise memory usage will keep rising forever
+		c.Mutex.Lock()
 
-	}
+		currentMetric := &metric.Metrics{
+			Interval_id:    msg.GetIntervalId(),
+			P99:            msg.GetP99(),
+			P95:            msg.GetP95(),
+			P90:            msg.GetP90(),
+			Latency:        msg.GetLatency(),
+			FailedRequests: int(msg.GetFailedRequests()),
+			TotalRequests:  int(msg.GetTotalRequests()),
+		}
+
+		for _, w := range c.WorkersInfo {
+			if w.workerId == workerId {
+				w.Metrics = append(w.Metrics, currentMetric)
+				break
+			}
+		}
+		 c.Mutex.Unlock()
+
+		}
+	
+}
+
+func (c *Cordinator) WorkerRegistrationMessage(ctx context.Context, workerRegMsg *processMessageFiles.WorkerRegistration) (*processMessageFiles.WorkerRegistrationAck, error) {
+
+	c.Mutex.Lock()
+	defer c.Mutex.Unlock()
+
+	log.Printf("New worker received")
+
+
+	newWorkerInfo := NewWorkerInfo(uint32(len(c.WorkersInfo)+1), 0, workerRegMsg.WorkerAddr, Region(workerRegMsg.Region))
+
+	c.WorkersInfo = append(c.WorkersInfo, newWorkerInfo)
+
+	return &processMessageFiles.WorkerRegistrationAck{
+		Accepted: true, WorkerId: newWorkerInfo.workerId,
+	}, nil
+
+}
+
+
+// Client side wrappers for grpc call 
+
+func (c * Cordinator)StartTestFunc(client processMessageFiles.ProcessMessagesServiceClient,workerId uint32,testId uint32,worker_status worker_status)(*processMessageFiles.StartTestAck,error){
+
+req:=&processMessageFiles.StartTest{
+WorkerId: workerId,
+TestId: testId,
+Begin: true,
+WorkerStatus: processMessageFiles.WorkerStatus_name[2],
+}
+
+return client.StartTestMessage(
+	context.Background(),req)
+
+
+}
+
+
+func (c * Cordinator)EndTestFunc(client processMessageFiles.ProcessMessagesServiceClient,workerId uint32,testId uint32)(*processMessageFiles.StopTestAck,error){
+
+req:=&processMessageFiles.StopTest{
+WorkerId: workerId,
+TestId: testId,
+
+}
+
+return client.StopTestMessage(
+	context.Background(),req)
+
+
+}
+
+func (c * Cordinator)InquireWorkerFunc(client processMessageFiles.ProcessMessagesServiceClient)(*processMessageFiles.InquireWorkerResponse,error){
+
+req:=&processMessageFiles.InquireWorker{
+Status: "Hey,are you alive??",
+
+}
+
+return client.InquireWorkerMessage(
+	context.Background(),req)
+
+
 }
 
 
 
+func (c * Cordinator)SendConfigFunc(client processMessageFiles.ProcessMessagesServiceClient,config config.Config,workerId uint32)(*processMessageFiles.ConfigAck,error){
+
+req:=&processMessageFiles.ConfigInfo{
+WorkerId: workerId,
+TestId: c.TestId,
+URL: config.URL,
+HttpMethod: processMessageFiles.HttpMethod(config.Http_method),
+Duration: int32(c.Config.Duration),
+RampConfig: int32(c.Config.Ramp_config),
+Timeout: int32(c.Config.Timeout),
+Concurrency: int32(c.Config.Concurrency),
+Body: config.Body,
+Interval: durationpb.New(c.Config.Interval),
+}
+
+return client.SendConfigInfo(
+	context.Background(),req)
 
 
-
-
+}

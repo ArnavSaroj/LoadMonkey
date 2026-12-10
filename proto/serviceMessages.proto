@@ -105,7 +105,13 @@ service ProcessMessagesService {
   rpc StopTestMessage(StopTest) returns (StopTestAck);
     //client cordinator  server worker
   rpc InquireWorkerMessage(InquireWorker) returns (InquireWorkerResponse);
-//this  is called at start of the worker
+
+
+
+}
+
+service RegistrationMessageService{
+  //this  is called at start of the worker
 //Server  cordinator worker client
   rpc WorkerRegistrationMessage(WorkerRegistration)
       returns (WorkerRegistrationAck);

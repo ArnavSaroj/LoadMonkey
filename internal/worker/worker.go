@@ -1,4 +1,4 @@
-package Worker
+package worker
 
 import (
 	config "ArnavSaroj/LoadMonkey.git/internal/config"
@@ -46,8 +46,9 @@ type Worker struct {
 	RegionId       *Region
 	Metrics        []*metric.Metrics
 	Config         config.Config
-	selfConfigInfo selfConfigInfo
+	selfConfigInfo SelfConfigInfo
 	running        bool
+	processMessageFiles.UnimplementedProcessMessagesServiceServer
 }
 
 type RequestResult struct {
@@ -57,12 +58,12 @@ type RequestResult struct {
 	Error      error
 }
 
-type selfConfigInfo struct {
-	address           string //format "localhost:5001"
-	cordinatorAddress string //set by env var supplied at start
+type SelfConfigInfo struct {
+	Address           string //format "localhost:5001"
+	CordinatorAddress string //set by env var supplied at start
 }
 
-func NewWorker(id uint32, regionId *Region, config config.Config, selfConfigInfo selfConfigInfo) *Worker {
+func NewWorker(id uint32, regionId *Region, config config.Config, selfConfigInfo SelfConfigInfo) *Worker {
 
 	return &Worker{
 		Id:             id,
@@ -482,6 +483,7 @@ if stopTestInfo.TestId!=w.Config.TestId{
 }
 
 w.running=false;
+w.Worker_status=0;
 
 return &processMessageFiles.StopTestAck{
 	WorkerId: w.Id,
@@ -504,4 +506,20 @@ return &processMessageFiles.InquireWorkerResponse{
 
 
 }
+
+func (w*Worker)RegisterWorker(client processMessageFiles.RegistrationMessageServiceClient,workerAddr string , region Region)(*processMessageFiles.WorkerRegistrationAck,error){
+
+
+req:=&processMessageFiles.WorkerRegistration{
+	WorkerAddr: workerAddr,
+	Region: processMessageFiles.Region(region),
+}
+
+return client.WorkerRegistrationMessage(context.Background(),req)
+
+}
+
+
+
+
 

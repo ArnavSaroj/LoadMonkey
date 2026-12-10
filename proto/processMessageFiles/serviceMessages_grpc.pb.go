@@ -19,23 +19,24 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ProcessMessagesService_SendConfigInfo_FullMethodName            = "/serviceMessages.ProcessMessagesService/SendConfigInfo"
-	ProcessMessagesService_StartTestMessage_FullMethodName          = "/serviceMessages.ProcessMessagesService/StartTestMessage"
-	ProcessMessagesService_StopTestMessage_FullMethodName           = "/serviceMessages.ProcessMessagesService/StopTestMessage"
-	ProcessMessagesService_InquireWorkerMessage_FullMethodName      = "/serviceMessages.ProcessMessagesService/InquireWorkerMessage"
-	ProcessMessagesService_WorkerRegistrationMessage_FullMethodName = "/serviceMessages.ProcessMessagesService/WorkerRegistrationMessage"
+	ProcessMessagesService_SendConfigInfo_FullMethodName       = "/serviceMessages.ProcessMessagesService/SendConfigInfo"
+	ProcessMessagesService_StartTestMessage_FullMethodName     = "/serviceMessages.ProcessMessagesService/StartTestMessage"
+	ProcessMessagesService_StopTestMessage_FullMethodName      = "/serviceMessages.ProcessMessagesService/StopTestMessage"
+	ProcessMessagesService_InquireWorkerMessage_FullMethodName = "/serviceMessages.ProcessMessagesService/InquireWorkerMessage"
 )
 
 // ProcessMessagesServiceClient is the client API for ProcessMessagesService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type ProcessMessagesServiceClient interface {
+	// client cordinator  server worker
 	SendConfigInfo(ctx context.Context, in *ConfigInfo, opts ...grpc.CallOption) (*ConfigAck, error)
+	// client cordinator  server worker
 	StartTestMessage(ctx context.Context, in *StartTest, opts ...grpc.CallOption) (*StartTestAck, error)
+	// client cordinator  server worker
 	StopTestMessage(ctx context.Context, in *StopTest, opts ...grpc.CallOption) (*StopTestAck, error)
+	// client cordinator  server worker
 	InquireWorkerMessage(ctx context.Context, in *InquireWorker, opts ...grpc.CallOption) (*InquireWorkerResponse, error)
-	// this  is called at start of the worker
-	WorkerRegistrationMessage(ctx context.Context, in *WorkerRegistration, opts ...grpc.CallOption) (*WorkerRegistrationAck, error)
 }
 
 type processMessagesServiceClient struct {
@@ -86,26 +87,18 @@ func (c *processMessagesServiceClient) InquireWorkerMessage(ctx context.Context,
 	return out, nil
 }
 
-func (c *processMessagesServiceClient) WorkerRegistrationMessage(ctx context.Context, in *WorkerRegistration, opts ...grpc.CallOption) (*WorkerRegistrationAck, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(WorkerRegistrationAck)
-	err := c.cc.Invoke(ctx, ProcessMessagesService_WorkerRegistrationMessage_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 // ProcessMessagesServiceServer is the server API for ProcessMessagesService service.
 // All implementations must embed UnimplementedProcessMessagesServiceServer
 // for forward compatibility.
 type ProcessMessagesServiceServer interface {
+	// client cordinator  server worker
 	SendConfigInfo(context.Context, *ConfigInfo) (*ConfigAck, error)
+	// client cordinator  server worker
 	StartTestMessage(context.Context, *StartTest) (*StartTestAck, error)
+	// client cordinator  server worker
 	StopTestMessage(context.Context, *StopTest) (*StopTestAck, error)
+	// client cordinator  server worker
 	InquireWorkerMessage(context.Context, *InquireWorker) (*InquireWorkerResponse, error)
-	// this  is called at start of the worker
-	WorkerRegistrationMessage(context.Context, *WorkerRegistration) (*WorkerRegistrationAck, error)
 	mustEmbedUnimplementedProcessMessagesServiceServer()
 }
 
@@ -127,9 +120,6 @@ func (UnimplementedProcessMessagesServiceServer) StopTestMessage(context.Context
 }
 func (UnimplementedProcessMessagesServiceServer) InquireWorkerMessage(context.Context, *InquireWorker) (*InquireWorkerResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method InquireWorkerMessage not implemented")
-}
-func (UnimplementedProcessMessagesServiceServer) WorkerRegistrationMessage(context.Context, *WorkerRegistration) (*WorkerRegistrationAck, error) {
-	return nil, status.Error(codes.Unimplemented, "method WorkerRegistrationMessage not implemented")
 }
 func (UnimplementedProcessMessagesServiceServer) mustEmbedUnimplementedProcessMessagesServiceServer() {
 }
@@ -225,24 +215,6 @@ func _ProcessMessagesService_InquireWorkerMessage_Handler(srv interface{}, ctx c
 	return interceptor(ctx, in, info, handler)
 }
 
-func _ProcessMessagesService_WorkerRegistrationMessage_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(WorkerRegistration)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(ProcessMessagesServiceServer).WorkerRegistrationMessage(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: ProcessMessagesService_WorkerRegistrationMessage_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ProcessMessagesServiceServer).WorkerRegistrationMessage(ctx, req.(*WorkerRegistration))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 // ProcessMessagesService_ServiceDesc is the grpc.ServiceDesc for ProcessMessagesService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -266,9 +238,112 @@ var ProcessMessagesService_ServiceDesc = grpc.ServiceDesc{
 			MethodName: "InquireWorkerMessage",
 			Handler:    _ProcessMessagesService_InquireWorkerMessage_Handler,
 		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "proto/serviceMessages.proto",
+}
+
+const (
+	RegistrationMessageService_WorkerRegistrationMessage_FullMethodName = "/serviceMessages.RegistrationMessageService/WorkerRegistrationMessage"
+)
+
+// RegistrationMessageServiceClient is the client API for RegistrationMessageService service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+type RegistrationMessageServiceClient interface {
+	// this  is called at start of the worker
+	// Server  cordinator worker client
+	WorkerRegistrationMessage(ctx context.Context, in *WorkerRegistration, opts ...grpc.CallOption) (*WorkerRegistrationAck, error)
+}
+
+type registrationMessageServiceClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewRegistrationMessageServiceClient(cc grpc.ClientConnInterface) RegistrationMessageServiceClient {
+	return &registrationMessageServiceClient{cc}
+}
+
+func (c *registrationMessageServiceClient) WorkerRegistrationMessage(ctx context.Context, in *WorkerRegistration, opts ...grpc.CallOption) (*WorkerRegistrationAck, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(WorkerRegistrationAck)
+	err := c.cc.Invoke(ctx, RegistrationMessageService_WorkerRegistrationMessage_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// RegistrationMessageServiceServer is the server API for RegistrationMessageService service.
+// All implementations must embed UnimplementedRegistrationMessageServiceServer
+// for forward compatibility.
+type RegistrationMessageServiceServer interface {
+	// this  is called at start of the worker
+	// Server  cordinator worker client
+	WorkerRegistrationMessage(context.Context, *WorkerRegistration) (*WorkerRegistrationAck, error)
+	mustEmbedUnimplementedRegistrationMessageServiceServer()
+}
+
+// UnimplementedRegistrationMessageServiceServer must be embedded to have
+// forward compatible implementations.
+//
+// NOTE: this should be embedded by value instead of pointer to avoid a nil
+// pointer dereference when methods are called.
+type UnimplementedRegistrationMessageServiceServer struct{}
+
+func (UnimplementedRegistrationMessageServiceServer) WorkerRegistrationMessage(context.Context, *WorkerRegistration) (*WorkerRegistrationAck, error) {
+	return nil, status.Error(codes.Unimplemented, "method WorkerRegistrationMessage not implemented")
+}
+func (UnimplementedRegistrationMessageServiceServer) mustEmbedUnimplementedRegistrationMessageServiceServer() {
+}
+func (UnimplementedRegistrationMessageServiceServer) testEmbeddedByValue() {}
+
+// UnsafeRegistrationMessageServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to RegistrationMessageServiceServer will
+// result in compilation errors.
+type UnsafeRegistrationMessageServiceServer interface {
+	mustEmbedUnimplementedRegistrationMessageServiceServer()
+}
+
+func RegisterRegistrationMessageServiceServer(s grpc.ServiceRegistrar, srv RegistrationMessageServiceServer) {
+	// If the following call panics, it indicates UnimplementedRegistrationMessageServiceServer was
+	// embedded by pointer and is nil.  This will cause panics if an
+	// unimplemented method is ever invoked, so we test this at initialization
+	// time to prevent it from happening at runtime later due to I/O.
+	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
+		t.testEmbeddedByValue()
+	}
+	s.RegisterService(&RegistrationMessageService_ServiceDesc, srv)
+}
+
+func _RegistrationMessageService_WorkerRegistrationMessage_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(WorkerRegistration)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RegistrationMessageServiceServer).WorkerRegistrationMessage(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RegistrationMessageService_WorkerRegistrationMessage_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RegistrationMessageServiceServer).WorkerRegistrationMessage(ctx, req.(*WorkerRegistration))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// RegistrationMessageService_ServiceDesc is the grpc.ServiceDesc for RegistrationMessageService service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var RegistrationMessageService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "serviceMessages.RegistrationMessageService",
+	HandlerType: (*RegistrationMessageServiceServer)(nil),
+	Methods: []grpc.MethodDesc{
 		{
 			MethodName: "WorkerRegistrationMessage",
-			Handler:    _ProcessMessagesService_WorkerRegistrationMessage_Handler,
+			Handler:    _RegistrationMessageService_WorkerRegistrationMessage_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

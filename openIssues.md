@@ -24,10 +24,21 @@ These are a set of issues which are open or require me to look more without this
 
 12.start and stop  test message server implementation :done
 
-13.inquire worker message server worker impelemnetation:
+13.inquire worker message server worker impelemnetation:Done
 
-14.Worker REgistrattion Cordinator implemenetation
+14.Worker REgistrattion Cordinator implemenetation:Done
 
+
+15.Write stream metrics reading properly:Done
+
+16.Write main func which starts the cordinator 
+
+17.Write workers starting func too
+
+18.Write workers sending  func which sends grpc requests :Done
+
+
+Cut Off Date for Phase 1 : 15 Dec
 Most Imp:
-Set of proceses running which will register themselves with cordinator -Ongoing
+Set of proceses running which will register themselves with cordinator -Done
 

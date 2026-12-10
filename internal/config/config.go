@@ -5,10 +5,11 @@ import "time"
 type Http_method int
 
 const (
-	get    Http_method = 0
-	post   Http_method = 1
-	delete Http_method = 2
-	put    Http_method =3
+	unspecified Http_method=0
+	get    Http_method = 1
+	post   Http_method = 2
+	delete Http_method = 3
+	put    Http_method =4
 )
 
 //this is one which the cordinator sends to the worker
@@ -26,4 +27,18 @@ type Config struct {
 	Body     string
 	TestId   uint32
 	Interval time.Duration//interval time for results to come , an interval time of 2 seconds means metrics are sent every 2 seconds
+}
+
+func (c*Config)NewConfig(url string,Http_method Http_method,duration int,RampConfig int,Timeout int,concurrency int,body string,testId uint32,interval time.Duration)*Config{
+	return &Config{
+URL: url,
+Http_method: Http_method,
+Duration: duration,
+Ramp_config: RampConfig,
+Timeout: Timeout,
+Concurrency: concurrency,
+Body: body,
+TestId: testId,
+Interval: interval,
+	}
 }

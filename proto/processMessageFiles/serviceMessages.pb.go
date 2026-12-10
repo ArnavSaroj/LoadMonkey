@@ -887,12 +887,13 @@ const file_proto_serviceMessages_proto_rawDesc = "" +
 	"\x04IDLE\x10\x01\x12\v\n" +
 	"\aWORKING\x10\x02\x12\n" +
 	"\n" +
-	"\x06FAILED\x10\x032\xc8\x03\n" +
+	"\x06FAILED\x10\x032\xde\x02\n" +
 	"\x16ProcessMessagesService\x12I\n" +
 	"\x0eSendConfigInfo\x12\x1b.serviceMessages.ConfigInfo\x1a\x1a.serviceMessages.ConfigAck\x12M\n" +
 	"\x10StartTestMessage\x12\x1a.serviceMessages.StartTest\x1a\x1d.serviceMessages.StartTestAck\x12J\n" +
 	"\x0fStopTestMessage\x12\x19.serviceMessages.StopTest\x1a\x1c.serviceMessages.StopTestAck\x12^\n" +
-	"\x14InquireWorkerMessage\x12\x1e.serviceMessages.InquireWorker\x1a&.serviceMessages.InquireWorkerResponse\x12h\n" +
+	"\x14InquireWorkerMessage\x12\x1e.serviceMessages.InquireWorker\x1a&.serviceMessages.InquireWorkerResponse2\x86\x01\n" +
+	"\x1aRegistrationMessageService\x12h\n" +
 	"\x19WorkerRegistrationMessage\x12#.serviceMessages.WorkerRegistration\x1a&.serviceMessages.WorkerRegistrationAckB\x1bZ\x19proto/processMessageFilesb\x06proto3"
 
 var (
@@ -934,12 +935,12 @@ var file_proto_serviceMessages_proto_depIdxs = []int32{
 	5,  // 5: serviceMessages.ProcessMessagesService.StartTestMessage:input_type -> serviceMessages.StartTest
 	7,  // 6: serviceMessages.ProcessMessagesService.StopTestMessage:input_type -> serviceMessages.StopTest
 	9,  // 7: serviceMessages.ProcessMessagesService.InquireWorkerMessage:input_type -> serviceMessages.InquireWorker
-	11, // 8: serviceMessages.ProcessMessagesService.WorkerRegistrationMessage:input_type -> serviceMessages.WorkerRegistration
+	11, // 8: serviceMessages.RegistrationMessageService.WorkerRegistrationMessage:input_type -> serviceMessages.WorkerRegistration
 	4,  // 9: serviceMessages.ProcessMessagesService.SendConfigInfo:output_type -> serviceMessages.ConfigAck
 	6,  // 10: serviceMessages.ProcessMessagesService.StartTestMessage:output_type -> serviceMessages.StartTestAck
 	8,  // 11: serviceMessages.ProcessMessagesService.StopTestMessage:output_type -> serviceMessages.StopTestAck
 	10, // 12: serviceMessages.ProcessMessagesService.InquireWorkerMessage:output_type -> serviceMessages.InquireWorkerResponse
-	12, // 13: serviceMessages.ProcessMessagesService.WorkerRegistrationMessage:output_type -> serviceMessages.WorkerRegistrationAck
+	12, // 13: serviceMessages.RegistrationMessageService.WorkerRegistrationMessage:output_type -> serviceMessages.WorkerRegistrationAck
 	9,  // [9:14] is the sub-list for method output_type
 	4,  // [4:9] is the sub-list for method input_type
 	4,  // [4:4] is the sub-list for extension type_name
@@ -960,7 +961,7 @@ func file_proto_serviceMessages_proto_init() {
 			NumEnums:      3,
 			NumMessages:   10,
 			NumExtensions: 0,
-			NumServices:   1,
+			NumServices:   2,
 		},
 		GoTypes:           file_proto_serviceMessages_proto_goTypes,
 		DependencyIndexes: file_proto_serviceMessages_proto_depIdxs,
