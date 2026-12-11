@@ -41,7 +41,7 @@ if err!=nil{
 }
 
 grpcServer:=grpc.NewServer()
-
+            
 //as soon as worker starts it tries to contact cordinator
 
 processMessageFiles.RegisterProcessMessagesServiceServer(grpcServer,worker,)
@@ -70,11 +70,15 @@ registratoinClient:=processMessageFiles.NewRegistrationMessageServiceClient(conn
 // call for registration 
 ack,err:=worker.RegisterWorker(registratoinClient,workerAddress,r)
 
+worker.Id=ack.WorkerId
+
 if err!=nil{
 	log.Fatal(err)
 }
 
 log.Printf("registered worker id=%d",ack.WorkerId)
+
+
 
 //for keeping process alive
 select{}

@@ -37,9 +37,9 @@ const (
 )
 
 type WorkerInfo struct {
-	workerId      uint32
-	workerStatus  worker_status
-	workerAddr    string
+	WorkerId      uint32
+	WorkerStatus  worker_status
+	WorkerAddr    string
 	Region        Region
 	LastHeartBeat time.Time
 	Metrics       []*metric.Metrics
@@ -59,9 +59,9 @@ type Cordinator struct {
 
 func NewWorkerInfo(workerId uint32, worker_status worker_status, workerAddr string, region Region) *WorkerInfo {
 	return &WorkerInfo{
-		workerId:      workerId,
-		workerStatus:  worker_status,
-		workerAddr:    workerAddr,
+		WorkerId:      workerId,
+		WorkerStatus:  worker_status,
+		WorkerAddr:    workerAddr,
 		Region:        region,
 		LastHeartBeat: time.Now(),
 		Metrics:       make([]*metric.Metrics, 0),
@@ -111,7 +111,7 @@ func (c *Cordinator) StreamMetricsReadings(stream grpc.ClientStreamingServer[dat
 		var found bool = false
 
 		for _, w := range c.WorkersInfo {
-			if w.workerId == workerId {
+			if w.WorkerId == workerId {
 				found = true
 				break
 			}
@@ -145,7 +145,7 @@ func (c *Cordinator) StreamMetricsReadings(stream grpc.ClientStreamingServer[dat
 		}
 
 		for _, w := range c.WorkersInfo {
-			if w.workerId == workerId {
+			if w.WorkerId == workerId {
 				w.Metrics = append(w.Metrics, currentMetric)
 				break
 			}
@@ -158,18 +158,18 @@ func (c *Cordinator) StreamMetricsReadings(stream grpc.ClientStreamingServer[dat
 
 func (c *Cordinator) WorkerRegistrationMessage(ctx context.Context, workerRegMsg *processMessageFiles.WorkerRegistration) (*processMessageFiles.WorkerRegistrationAck, error) {
 
-	c.Mutex.Lock()
-	defer c.Mutex.Unlock()
 
 	log.Printf("New worker received")
 
+	c.Mutex.Lock()
 
 	newWorkerInfo := NewWorkerInfo(uint32(len(c.WorkersInfo)+1), 0, workerRegMsg.WorkerAddr, Region(workerRegMsg.Region))
 
 	c.WorkersInfo = append(c.WorkersInfo, newWorkerInfo)
+	 c.Mutex.Unlock()
 
 	return &processMessageFiles.WorkerRegistrationAck{
-		Accepted: true, WorkerId: newWorkerInfo.workerId,
+		Accepted: true, WorkerId: newWorkerInfo.WorkerId,
 	}, nil
 
 }
@@ -183,7 +183,7 @@ req:=&processMessageFiles.StartTest{
 WorkerId: workerId,
 TestId: testId,
 Begin: true,
-WorkerStatus: processMessageFiles.WorkerStatus_name[2],
+WorkerStatus: processMessageFiles.WorkerStatus_name[1],
 }
 
 return client.StartTestMessage(

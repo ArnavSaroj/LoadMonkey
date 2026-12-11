@@ -6,6 +6,7 @@ import (
 	dataStreamingFiles "ArnavSaroj/LoadMonkey.git/proto/dataStreamingFiles"
 	"ArnavSaroj/LoadMonkey.git/proto/processMessageFiles"
 	"context"
+	"fmt"
 	"io"
 	"math"
 	"net/http"
@@ -408,8 +409,6 @@ func (w *Worker) actualLength(requestResultArray []*RequestResult) []*RequestRes
 
 func (w *Worker) SendConfigInfo(ctx context.Context, configInfo *processMessageFiles.ConfigInfo) (*processMessageFiles.ConfigAck, error) {
 
-	w.Mutex.Lock()
-	defer w.Mutex.Unlock()
 
 	if w.running {
 		return nil, status.Error(codes.FailedPrecondition, "Test already running")
@@ -423,6 +422,10 @@ func (w *Worker) SendConfigInfo(ctx context.Context, configInfo *processMessageF
 		return nil, status.Error(codes.InvalidArgument, "url cannot be empty")
 	}
 
+	fmt.Printf("Received config info from cordinator ")
+
+	w.Mutex.Lock()
+
 	//include in worker config
 	w.Config.URL = configInfo.URL
 	w.Config.Http_method = config.Http_method(configInfo.HttpMethod)
@@ -433,93 +436,82 @@ func (w *Worker) SendConfigInfo(ctx context.Context, configInfo *processMessageF
 	w.Config.Ramp_config = int(configInfo.RampConfig)
 	w.Config.TestId = configInfo.TestId
 	w.Config.Interval = configInfo.Interval.AsDuration()
+	 w.Mutex.Unlock()
 
 	return &processMessageFiles.ConfigAck{
 		WorkerId: w.Id,
-		TestId: w.Config.TestId,
-		Result: true,
+		TestId:   w.Config.TestId,
+		Result:   true,
 	}, nil
 }
 
-//this converts running to true
-func (w* Worker)StartTestMessage(ctx context.Context,startTestInfo *processMessageFiles.StartTest)(*processMessageFiles.StartTestAck,error){
+// this converts running to true
+func (w *Worker) StartTestMessage(ctx context.Context, startTestInfo *processMessageFiles.StartTest) (*processMessageFiles.StartTestAck, error) {
 
+	fmt.Println("Received Start Test Message")
+
+	if startTestInfo.WorkerId != w.Id {
+		return nil, status.Error(codes.NotFound, "WorkerId not belong to this id ")
+	}
+
+	if startTestInfo.TestId != w.Config.TestId {
+		return nil, status.Error(codes.NotFound, "Incorrect test id")
+	}
 	w.Mutex.Lock()
-defer w.Mutex.Unlock()
 
-if startTestInfo.WorkerId!=w.Id{
-	return nil,status.Error(codes.NotFound,"WorkerId not belong to this id ")
-}
+	if startTestInfo.Begin == true {
+		w.running = true
+	}
+	w.Mutex.Unlock()
 
-if startTestInfo.TestId!=w.Config.TestId{
-	return nil,status.Error(codes.NotFound,"Incorrect test id")
-}
-
-if startTestInfo.Begin==true{
-	w.running=true
-}
-
-return &processMessageFiles.StartTestAck{
-	WorkerId: w.Id,
-	TestId: w.Config.TestId,
-	Result: true,
-},nil
-
+	return &processMessageFiles.StartTestAck{
+		WorkerId: w.Id,
+		TestId:   w.Config.TestId,
+		Result:   true,
+	}, nil
 
 }
 
+func (w *Worker) StopTestMessage(ctx context.Context, stopTestInfo *processMessageFiles.StopTest) (*processMessageFiles.StopTestAck, error) {
 
-func (w * Worker)StopTestMessage(ctx context.Context,stopTestInfo *processMessageFiles.StopTest)(*processMessageFiles.StopTestAck,error){
+	if stopTestInfo.WorkerId != w.Id {
+		return nil, status.Error(codes.NotFound, "WorkerId not belong to this id ")
+	}
 
-		w.Mutex.Lock()
-defer w.Mutex.Unlock()
+	if stopTestInfo.TestId != w.Config.TestId {
+		return nil, status.Error(codes.NotFound, "Incorrect test id")
+	}
+	w.Mutex.Lock()
 
-if stopTestInfo.WorkerId!=w.Id{
-	return nil,status.Error(codes.NotFound,"WorkerId not belong to this id ")
-}
-
-if stopTestInfo.TestId!=w.Config.TestId{
-	return nil,status.Error(codes.NotFound,"Incorrect test id")
-}
-
-w.running=false;
-w.Worker_status=0;
-
-return &processMessageFiles.StopTestAck{
-	WorkerId: w.Id,
-	TestId: w.Config.TestId,
-	Result: true,
-},nil
+	w.running = false
+	w.Worker_status = 0
+	w.Mutex.Unlock()
+	return &processMessageFiles.StopTestAck{
+		WorkerId: w.Id,
+		TestId:   w.Config.TestId,
+		Result:   true,
+	}, nil
 
 }
 
-func (w *Worker)InquireWorkerMessage(ctx context.Context,inquireMsg *processMessageFiles.InquireWorker)(*processMessageFiles.InquireWorkerResponse,error){
+func (w *Worker) InquireWorkerMessage(ctx context.Context, inquireMsg *processMessageFiles.InquireWorker) (*processMessageFiles.InquireWorkerResponse, error) {
 
-
-return &processMessageFiles.InquireWorkerResponse{
-	WorkerId: w.Id,
-	TestId: w.Config.TestId,
-	StatusResponse: "Alive",
-	WorkerStatus: processMessageFiles.WorkerStatus(w.Worker_status),
-},nil
-
-
+	return &processMessageFiles.InquireWorkerResponse{
+		WorkerId:       w.Id,
+		TestId:         w.Config.TestId,
+		StatusResponse: "Alive",
+		WorkerStatus:   processMessageFiles.WorkerStatus(w.Worker_status),
+	}, nil
 
 }
 
-func (w*Worker)RegisterWorker(client processMessageFiles.RegistrationMessageServiceClient,workerAddr string , region Region)(*processMessageFiles.WorkerRegistrationAck,error){
+func (w *Worker) RegisterWorker(client processMessageFiles.RegistrationMessageServiceClient, workerAddr string, region Region) (*processMessageFiles.WorkerRegistrationAck, error) {
 
+	req := &processMessageFiles.WorkerRegistration{
+		WorkerAddr: workerAddr,
+		Region:     processMessageFiles.Region(region),
+	}
 
-req:=&processMessageFiles.WorkerRegistration{
-	WorkerAddr: workerAddr,
-	Region: processMessageFiles.Region(region),
+	return client.WorkerRegistrationMessage(context.Background(), req)
+
 }
-
-return client.WorkerRegistrationMessage(context.Background(),req)
-
-}
-
-
-
-
-

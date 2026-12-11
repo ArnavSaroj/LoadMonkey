@@ -37,6 +37,7 @@ These are a set of issues which are open or require me to look more without this
 
 18.Write workers sending  func which sends grpc requests :Done
 
+19.Testing for phase 1 ongoing
 
 Cut Off Date for Phase 1 : 15 Dec
 Most Imp:

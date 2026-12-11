@@ -6,18 +6,32 @@ import (
 	"ArnavSaroj/LoadMonkey.git/proto/processMessageFiles"
 	"log"
 	"net"
+	"time"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 )
-
-//opening for cordinator which runs on port 9000 of localhost
 
 func main() {
 	const addrCoordinator = "localhost:50051"
 
-	cfg := config.Config{}
+	cfg := config.Config{
+		URL:         "https://httpbin.org/get",
+		Http_method: 1,
+		Duration:    60,
+		Ramp_config: 1,
+		Timeout:     10,
+		Concurrency: 50,
+		Body:        "",
+		TestId:      1,
+		Interval:    2 * time.Second,
+	}
 
-	coord := cordinator.NewCordinator(addrCoordinator, cfg, 1)
+	coord := cordinator.NewCordinator(
+		addrCoordinator,
+		cfg,
+		1,
+	)
 
 	lis, err := net.Listen("tcp", addrCoordinator)
 	if err != nil {
@@ -31,9 +45,60 @@ func main() {
 		coord,
 	)
 
-	log.Printf("Coordinator listening on %s", addrCoordinator)
+	go func() {
+		log.Printf("Coordinator listening on %s", addrCoordinator)
 
-	if err := grpcServer.Serve(lis); err != nil {
-		log.Fatal(err)
+		if err := grpcServer.Serve(lis); err != nil {
+			log.Fatal(err)
+		}
+	}()
+
+	// TEMPORARY TEST CODE
+	time.Sleep(10 * time.Second)
+
+	log.Printf("workers registered: %d", len(coord.WorkersInfo))
+
+	for _, w := range coord.WorkersInfo {
+
+		log.Printf("sending config to %s", w.WorkerAddr)
+
+		conn, err := grpc.NewClient(
+			w.WorkerAddr,
+			grpc.WithTransportCredentials(
+				insecure.NewCredentials(),
+			),
+		)
+
+		if err != nil {
+			log.Println(err)
+			continue
+		}
+
+		client := processMessageFiles.NewProcessMessagesServiceClient(conn)
+
+		_, err = coord.SendConfigFunc(
+			client,
+			cfg,
+			w.WorkerId,
+		)
+
+		if err != nil {
+			log.Println(err)
+		} else {
+			log.Println("config sent successfully")
+		}
+
+_,err=coord.StartTestFunc(client,w.WorkerId,cfg.TestId,w.WorkerStatus)
+
+if err!=nil{
+	log.Println(err)
+}else{
+	log.Println("Start Test sent to worker id ",w.WorkerId)
+}
+
+
+		conn.Close()
 	}
+
+	select {}
 }
