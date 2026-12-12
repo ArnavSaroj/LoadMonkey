@@ -3,6 +3,7 @@ package main
 import (
 	"ArnavSaroj/LoadMonkey.git/internal/config"
 	cordinator "ArnavSaroj/LoadMonkey.git/internal/cordinator"
+	"ArnavSaroj/LoadMonkey.git/proto/dataStreamingFiles"
 	"ArnavSaroj/LoadMonkey.git/proto/processMessageFiles"
 	"log"
 	"net"
@@ -21,7 +22,7 @@ func main() {
 		Duration:    60,
 		Ramp_config: 1,
 		Timeout:     10,
-		Concurrency: 50,
+		Concurrency: 3,
 		Body:        "",
 		TestId:      1,
 		Interval:    2 * time.Second,
@@ -44,6 +45,8 @@ func main() {
 		grpcServer,
 		coord,
 	)
+
+	dataStreamingFiles.RegisterDataStreamingServiceServer(grpcServer,coord,)
 
 	go func() {
 		log.Printf("Coordinator listening on %s", addrCoordinator)

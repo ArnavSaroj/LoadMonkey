@@ -3,6 +3,7 @@ package cordinator
 import (
 	"ArnavSaroj/LoadMonkey.git/internal/config"
 	"ArnavSaroj/LoadMonkey.git/internal/metric"
+	"fmt"
 	"log"
 
 	dataStreamingFiles "ArnavSaroj/LoadMonkey.git/proto/dataStreamingFiles"
@@ -68,7 +69,7 @@ func NewWorkerInfo(workerId uint32, worker_status worker_status, workerAddr stri
 	}
 }
 
-func NewCordinator(cordinatorAddr string,  config config.Config, testId uint32) *Cordinator {
+func NewCordinator(cordinatorAddr string, config config.Config, testId uint32) *Cordinator {
 
 	c := &Cordinator{
 		cordinatorAddr: cordinatorAddr,
@@ -83,12 +84,13 @@ func NewCordinator(cordinatorAddr string,  config config.Config, testId uint32) 
 
 func (c *Cordinator) StreamMetricsReadings(stream grpc.ClientStreamingServer[dataStreamingFiles.MessageRequest, dataStreamingFiles.AckStreaming]) error {
 
-
 	var workerId uint32
+
 	for {
 		msg, err := stream.Recv()
 
-		workerId=msg.GetWorkerId()
+		workerId = msg.GetWorkerId()
+
 
 		if err == io.EOF {
 			return stream.SendAndClose(&dataStreamingFiles.AckStreaming{
@@ -150,14 +152,13 @@ func (c *Cordinator) StreamMetricsReadings(stream grpc.ClientStreamingServer[dat
 				break
 			}
 		}
-		 c.Mutex.Unlock()
+		c.Mutex.Unlock()
 
-		}
-	
+	}
+
 }
 
 func (c *Cordinator) WorkerRegistrationMessage(ctx context.Context, workerRegMsg *processMessageFiles.WorkerRegistration) (*processMessageFiles.WorkerRegistrationAck, error) {
-
 
 	log.Printf("New worker received")
 
@@ -166,7 +167,7 @@ func (c *Cordinator) WorkerRegistrationMessage(ctx context.Context, workerRegMsg
 	newWorkerInfo := NewWorkerInfo(uint32(len(c.WorkersInfo)+1), 0, workerRegMsg.WorkerAddr, Region(workerRegMsg.Region))
 
 	c.WorkersInfo = append(c.WorkersInfo, newWorkerInfo)
-	 c.Mutex.Unlock()
+	c.Mutex.Unlock()
 
 	return &processMessageFiles.WorkerRegistrationAck{
 		Accepted: true, WorkerId: newWorkerInfo.WorkerId,
@@ -174,71 +175,61 @@ func (c *Cordinator) WorkerRegistrationMessage(ctx context.Context, workerRegMsg
 
 }
 
+// Client side wrappers for grpc call
 
-// Client side wrappers for grpc call 
+func (c *Cordinator) StartTestFunc(client processMessageFiles.ProcessMessagesServiceClient, workerId uint32, testId uint32, worker_status worker_status) (*processMessageFiles.StartTestAck, error) {
 
-func (c * Cordinator)StartTestFunc(client processMessageFiles.ProcessMessagesServiceClient,workerId uint32,testId uint32,worker_status worker_status)(*processMessageFiles.StartTestAck,error){
+	req := &processMessageFiles.StartTest{
+		WorkerId:     workerId,
+		TestId:       testId,
+		Begin:        true,
+		WorkerStatus: processMessageFiles.WorkerStatus_name[1],
+	}
 
-req:=&processMessageFiles.StartTest{
-WorkerId: workerId,
-TestId: testId,
-Begin: true,
-WorkerStatus: processMessageFiles.WorkerStatus_name[1],
-}
-
-return client.StartTestMessage(
-	context.Background(),req)
-
+	return client.StartTestMessage(
+		context.Background(), req)
 
 }
 
+func (c *Cordinator) EndTestFunc(client processMessageFiles.ProcessMessagesServiceClient, workerId uint32, testId uint32) (*processMessageFiles.StopTestAck, error) {
 
-func (c * Cordinator)EndTestFunc(client processMessageFiles.ProcessMessagesServiceClient,workerId uint32,testId uint32)(*processMessageFiles.StopTestAck,error){
+	req := &processMessageFiles.StopTest{
+		WorkerId: workerId,
+		TestId:   testId,
+	}
 
-req:=&processMessageFiles.StopTest{
-WorkerId: workerId,
-TestId: testId,
-
-}
-
-return client.StopTestMessage(
-	context.Background(),req)
-
+	return client.StopTestMessage(
+		context.Background(), req)
 
 }
 
-func (c * Cordinator)InquireWorkerFunc(client processMessageFiles.ProcessMessagesServiceClient)(*processMessageFiles.InquireWorkerResponse,error){
+func (c *Cordinator) InquireWorkerFunc(client processMessageFiles.ProcessMessagesServiceClient) (*processMessageFiles.InquireWorkerResponse, error) {
 
-req:=&processMessageFiles.InquireWorker{
-Status: "Hey,are you alive??",
+	req := &processMessageFiles.InquireWorker{
+		Status: "Hey,are you alive??",
+	}
 
-}
-
-return client.InquireWorkerMessage(
-	context.Background(),req)
-
+	return client.InquireWorkerMessage(
+		context.Background(), req)
 
 }
 
+func (c *Cordinator) SendConfigFunc(client processMessageFiles.ProcessMessagesServiceClient, config config.Config, workerId uint32) (*processMessageFiles.ConfigAck, error) {
 
+	req := &processMessageFiles.ConfigInfo{
+		WorkerId:    workerId,
+		TestId:      c.TestId,
+		URL:         config.URL,
+		HttpMethod:  processMessageFiles.HttpMethod(config.Http_method),
+		Duration:    int32(c.Config.Duration),
+		RampConfig:  int32(c.Config.Ramp_config),
+		Timeout:     int32(c.Config.Timeout),
+		Concurrency: int32(c.Config.Concurrency),
+		Body:        config.Body,
+		Interval:    durationpb.New(c.Config.Interval),
+	}
 
-func (c * Cordinator)SendConfigFunc(client processMessageFiles.ProcessMessagesServiceClient,config config.Config,workerId uint32)(*processMessageFiles.ConfigAck,error){
-
-req:=&processMessageFiles.ConfigInfo{
-WorkerId: workerId,
-TestId: c.TestId,
-URL: config.URL,
-HttpMethod: processMessageFiles.HttpMethod(config.Http_method),
-Duration: int32(c.Config.Duration),
-RampConfig: int32(c.Config.Ramp_config),
-Timeout: int32(c.Config.Timeout),
-Concurrency: int32(c.Config.Concurrency),
-Body: config.Body,
-Interval: durationpb.New(c.Config.Interval),
-}
-
-return client.SendConfigInfo(
-	context.Background(),req)
-
+	return client.SendConfigInfo(
+		context.Background(), req)
 
 }

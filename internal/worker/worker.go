@@ -8,6 +8,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"log"
 	"math"
 	"net/http"
 	"slices"
@@ -16,6 +17,7 @@ import (
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
 )
 
@@ -89,6 +91,7 @@ func (w *Worker) RunWorker(ctx context.Context, stream grpc.ClientStreamingClien
 	ctx, cancel := context.WithTimeout(ctx, time.Duration(w.Config.Duration)*time.Second)
 
 	defer cancel()
+	fmt.Println("Processing Request have started")
 
 	results := w.processRequests(ctx)
 	batches := w.batchResults(results, w.Config.Interval)
@@ -97,21 +100,27 @@ func (w *Worker) RunWorker(ctx context.Context, stream grpc.ClientStreamingClien
 		msg := w.processResults(batch, intervalId)
 
 		if err := stream.Send(msg); err != nil {
+			fmt.Println("Error is ",err)
 			cancel()
 			//drain batches so batcher can exit
 			for range batches {
+			fmt.Println("REached here cancel")
+
 			}
 
 			_, recvErr := stream.CloseAndRecv()
 			if recvErr != nil {
+				fmt.Println("receive error on closing is ",recvErr)
 				return recvErr
 			}
 			return err
 		}
 		intervalId++
+		fmt.Println("Reached here")
 
 	}
 	_, err := stream.CloseAndRecv()
+	fmt.Println("Stream close and receive",err)
 	return err
 
 }
@@ -144,7 +153,6 @@ func (w *Worker) processRequests(ctx context.Context) <-chan *RequestResult {
 	var wg sync.WaitGroup
 
 	results := make(chan *RequestResult, w.Config.Concurrency)
-
 	for i := 0; i < w.Config.Concurrency; i++ {
 		wg.Add(1)
 
@@ -201,7 +209,7 @@ func (w *Worker) sendGetRequest(ctx context.Context) *RequestResult {
 
 	//for duration passed a context from top
 	//TODO for optimization a trick to do later we are creating new http client per request not reusing it, pass it from top
-
+fmt.Println("Sending get request")
 	req, err := http.NewRequestWithContext(ctx, "GET", w.Config.URL, nil) //for now in body passing nil
 
 	if err != nil {
@@ -313,6 +321,9 @@ func (w *Worker) processResults(requestResultArray []*RequestResult, intervalId 
 		}
 	}
 
+		
+
+
 	return &dataStreamingFiles.MessageRequest{
 		WorkerId:       w.Id,
 		TestId:         w.Config.TestId,
@@ -324,6 +335,8 @@ func (w *Worker) processResults(requestResultArray []*RequestResult, intervalId 
 		TotalRequests:  TotalRequests,
 		IntervalId:     intervalId,
 	}
+
+
 
 }
 
@@ -409,7 +422,6 @@ func (w *Worker) actualLength(requestResultArray []*RequestResult) []*RequestRes
 
 func (w *Worker) SendConfigInfo(ctx context.Context, configInfo *processMessageFiles.ConfigInfo) (*processMessageFiles.ConfigAck, error) {
 
-
 	if w.running {
 		return nil, status.Error(codes.FailedPrecondition, "Test already running")
 	}
@@ -436,7 +448,7 @@ func (w *Worker) SendConfigInfo(ctx context.Context, configInfo *processMessageF
 	w.Config.Ramp_config = int(configInfo.RampConfig)
 	w.Config.TestId = configInfo.TestId
 	w.Config.Interval = configInfo.Interval.AsDuration()
-	 w.Mutex.Unlock()
+	w.Mutex.Unlock()
 
 	return &processMessageFiles.ConfigAck{
 		WorkerId: w.Id,
@@ -462,7 +474,32 @@ func (w *Worker) StartTestMessage(ctx context.Context, startTestInfo *processMes
 	if startTestInfo.Begin == true {
 		w.running = true
 	}
+
 	w.Mutex.Unlock()
+
+	go func() {
+		conn, err := grpc.NewClient(w.selfConfigInfo.CordinatorAddress, grpc.WithTransportCredentials(insecure.NewCredentials()))
+
+		if err != nil {
+			log.Fatal(err)
+		}
+		defer conn.Close()
+
+		client := dataStreamingFiles.NewDataStreamingServiceClient(conn)
+
+		stream, err := client.StreamMetricsReadings(context.Background())
+
+	fmt.Printf("stream=%#v\n", stream)
+
+		if err != nil {
+			fmt.Println(err)
+			return
+		}
+
+		_= w.RunWorker(context.Background(), stream)
+			fmt.Println("Streaming failed somehow")
+
+	}()
 
 	return &processMessageFiles.StartTestAck{
 		WorkerId: w.Id,
