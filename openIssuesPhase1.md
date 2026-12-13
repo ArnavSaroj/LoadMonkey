@@ -37,9 +37,10 @@ These are a set of issues which are open or require me to look more without this
 
 18.Write workers sending  func which sends grpc requests :Done
 
-19.Testing for phase 1 ongoing
+19.Testing for phase 1 ongoing:Done
 
 Cut Off Date for Phase 1 : 15 Dec
+Phase One completed with testing on 13 Dec 2026,11:12 AM
 Most Imp:
 Set of proceses running which will register themselves with cordinator -Done
 

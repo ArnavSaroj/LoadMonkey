@@ -99,6 +99,8 @@ if err!=nil{
 	log.Println("Start Test sent to worker id ",w.WorkerId)
 }
 
+_,err=coord.EndTestFunc(client,w.WorkerId,cfg.TestId)
+
 
 		conn.Close()
 	}

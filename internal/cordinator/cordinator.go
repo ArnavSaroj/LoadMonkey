@@ -3,7 +3,6 @@ package cordinator
 import (
 	"ArnavSaroj/LoadMonkey.git/internal/config"
 	"ArnavSaroj/LoadMonkey.git/internal/metric"
-	"fmt"
 	"log"
 
 	dataStreamingFiles "ArnavSaroj/LoadMonkey.git/proto/dataStreamingFiles"

@@ -116,7 +116,6 @@ func (w *Worker) RunWorker(ctx context.Context, stream grpc.ClientStreamingClien
 			return err
 		}
 		intervalId++
-		fmt.Println("Reached here")
 
 	}
 	_, err := stream.CloseAndRecv()
@@ -489,7 +488,6 @@ func (w *Worker) StartTestMessage(ctx context.Context, startTestInfo *processMes
 
 		stream, err := client.StreamMetricsReadings(context.Background())
 
-	fmt.Printf("stream=%#v\n", stream)
 
 		if err != nil {
 			fmt.Println(err)
@@ -497,7 +495,7 @@ func (w *Worker) StartTestMessage(ctx context.Context, startTestInfo *processMes
 		}
 
 		_= w.RunWorker(context.Background(), stream)
-			fmt.Println("Streaming failed somehow")
+			fmt.Println("Streaming completed")
 
 	}()
 
@@ -518,6 +516,9 @@ func (w *Worker) StopTestMessage(ctx context.Context, stopTestInfo *processMessa
 	if stopTestInfo.TestId != w.Config.TestId {
 		return nil, status.Error(codes.NotFound, "Incorrect test id")
 	}
+
+fmt.Println("Stop test message received ")
+
 	w.Mutex.Lock()
 
 	w.running = false
