@@ -12,6 +12,7 @@ import (
 	"math"
 	"net/http"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -51,6 +52,7 @@ type Worker struct {
 	Config         config.Config
 	selfConfigInfo SelfConfigInfo
 	running        bool
+	client         *http.Client
 	processMessageFiles.UnimplementedProcessMessagesServiceServer
 }
 
@@ -77,6 +79,7 @@ func NewWorker(id uint32, regionId *Region, config config.Config, selfConfigInfo
 		Config:         config,
 		selfConfigInfo: selfConfigInfo,
 		running:        false,
+		client:         nil,
 	}
 
 }
@@ -100,17 +103,17 @@ func (w *Worker) RunWorker(ctx context.Context, stream grpc.ClientStreamingClien
 		msg := w.processResults(batch, intervalId)
 
 		if err := stream.Send(msg); err != nil {
-			fmt.Println("Error is ",err)
+			fmt.Println("Error is ", err)
 			cancel()
 			//drain batches so batcher can exit
 			for range batches {
-			fmt.Println("REached here cancel")
+				fmt.Println("REached here cancel")
 
 			}
 
 			_, recvErr := stream.CloseAndRecv()
 			if recvErr != nil {
-				fmt.Println("receive error on closing is ",recvErr)
+				fmt.Println("receive error on closing is ", recvErr)
 				return recvErr
 			}
 			return err
@@ -119,7 +122,7 @@ func (w *Worker) RunWorker(ctx context.Context, stream grpc.ClientStreamingClien
 
 	}
 	_, err := stream.CloseAndRecv()
-	fmt.Println("Stream close and receive",err)
+	fmt.Println("Stream close and receive", err)
 	return err
 
 }
@@ -208,10 +211,10 @@ func (w *Worker) sendGetRequest(ctx context.Context) *RequestResult {
 
 	//for duration passed a context from top
 	//TODO for optimization a trick to do later we are creating new http client per request not reusing it, pass it from top
-fmt.Println("Sending get request")
-	req, err := http.NewRequestWithContext(ctx, "GET", w.Config.URL, nil) //for now in body passing nil
+	req, err := http.NewRequestWithContext(ctx, w.Config.ConvertHttpMethod(), w.Config.URL, strings.NewReader(w.Config.Body)) 
 
-	if err != nil {
+	
+if err != nil {
 		return &RequestResult{
 			StatusCode: 0,
 			StartedAt:  startTime,
@@ -221,11 +224,8 @@ fmt.Println("Sending get request")
 	}
 
 	//for timeout if response takes greater than this time
-	client := http.Client{
-		Timeout: time.Duration(w.Config.Timeout) * time.Second,
-	}
 
-	resp, err := client.Do(req)
+	resp, err := w.client.Do(req)
 
 	if err != nil {
 
@@ -253,8 +253,6 @@ fmt.Println("Sending get request")
 	}
 
 	endTime := time.Now()
-
-	//TODO add to metrics for status code and eventually other details
 
 	return &RequestResult{
 		StatusCode: statusCode,
@@ -320,9 +318,6 @@ func (w *Worker) processResults(requestResultArray []*RequestResult, intervalId 
 		}
 	}
 
-		
-
-
 	return &dataStreamingFiles.MessageRequest{
 		WorkerId:       w.Id,
 		TestId:         w.Config.TestId,
@@ -334,8 +329,6 @@ func (w *Worker) processResults(requestResultArray []*RequestResult, intervalId 
 		TotalRequests:  TotalRequests,
 		IntervalId:     intervalId,
 	}
-
-
 
 }
 
@@ -447,6 +440,13 @@ func (w *Worker) SendConfigInfo(ctx context.Context, configInfo *processMessageF
 	w.Config.Ramp_config = int(configInfo.RampConfig)
 	w.Config.TestId = configInfo.TestId
 	w.Config.Interval = configInfo.Interval.AsDuration()
+	w.client = &http.Client{Timeout: time.Duration(w.Config.Duration) * time.Second}
+
+	// initialise new socket connection and drop old
+	if w.client != nil {
+		w.client.CloseIdleConnections()
+	}
+
 	w.Mutex.Unlock()
 
 	return &processMessageFiles.ConfigAck{
@@ -488,14 +488,13 @@ func (w *Worker) StartTestMessage(ctx context.Context, startTestInfo *processMes
 
 		stream, err := client.StreamMetricsReadings(context.Background())
 
-
 		if err != nil {
 			fmt.Println(err)
 			return
 		}
 
-		_= w.RunWorker(context.Background(), stream)
-			fmt.Println("Streaming completed")
+		_ = w.RunWorker(context.Background(), stream)
+		fmt.Println("Streaming completed")
 
 	}()
 
@@ -517,7 +516,7 @@ func (w *Worker) StopTestMessage(ctx context.Context, stopTestInfo *processMessa
 		return nil, status.Error(codes.NotFound, "Incorrect test id")
 	}
 
-fmt.Println("Stop test message received ")
+	fmt.Println("Stop test message received ")
 
 	w.Mutex.Lock()
 

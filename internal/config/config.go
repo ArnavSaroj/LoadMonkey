@@ -42,3 +42,21 @@ func (c *Config) NewConfig(url string, Http_method Http_method, duration int, Ra
 		Interval:    interval,
 	}
 }
+
+func (c*Config)ConvertHttpMethod()string{
+switch c.Http_method{
+case get:
+	return "GET"
+
+case post:
+	return "POST"
+case delete:
+	return "DELETE"
+case put:
+	return "PUT"
+default :
+return ""
+
+}
+}
+
