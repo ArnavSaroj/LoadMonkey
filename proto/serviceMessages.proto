@@ -30,17 +30,26 @@ enum Worker_status {
   FAILED = 3;
 }
 
+enum RampConfig{
+RAMP_UNSPECIFIED=0;
+STATIC=1;
+RAMP=2;
+STRESS=3;
+SPIKE=4;
+}
+
 message ConfigInfo {
   uint32 workerId = 1;
   uint32 testId = 2;
   string URL = 3;
   Http_method http_method = 4;
   int32 Duration = 5;
-  int32 RampConfig = 6;
+  RampConfig RampConfig = 6;
   int32 Timeout = 7;
   int32 Concurrency = 8;
   string Body = 9;
   google.protobuf.Duration Interval = 10;
+  optional uint32 targetRps=11;
 }
 
 message ConfigAck {

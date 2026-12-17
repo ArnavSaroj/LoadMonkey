@@ -167,8 +167,8 @@ func (w *Worker) processRequests(ctx context.Context) <-chan *RequestResult {
 					return
 				default:
 				}
-
-				result := w.sendGetRequest(ctx) //test for only get first then later
+//rate limiter func here for ramp config
+				result := w.sendRequests(ctx) 
 
 				if ctx.Err() != nil {
 					return
@@ -205,7 +205,7 @@ func (w *Worker) processRequests(ctx context.Context) <-chan *RequestResult {
 }
 
 // request for get func, returns status code only for now
-func (w *Worker) sendGetRequest(ctx context.Context) *RequestResult {
+func (w *Worker) sendRequests(ctx context.Context) *RequestResult {
 
 	startTime := time.Now()
 
@@ -437,7 +437,7 @@ func (w *Worker) SendConfigInfo(ctx context.Context, configInfo *processMessageF
 	w.Config.Timeout = int(configInfo.Timeout)
 	w.Config.Concurrency = int(configInfo.Concurrency)
 	w.Config.Body = configInfo.Body
-	w.Config.Ramp_config = int(configInfo.RampConfig)
+	w.Config.Ramp_config = config.Ramp_config(configInfo.RampConfig)
 	w.Config.TestId = configInfo.TestId
 	w.Config.Interval = configInfo.Interval.AsDuration()
 	w.client = &http.Client{Timeout: time.Duration(w.Config.Duration) * time.Second}

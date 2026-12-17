@@ -5,10 +5,12 @@ Set of features i need to add in phase 2 before wiring starting for phase 3
 3.Region Wise Request Mocking 
 4.Changing http requests types to get , post ,put,update ,delete: Done
 5.Heartbeat+Worker failure handling(More advanced Failure Handling Later like phi accrual )
-6.Concurrent Tests by cordinator
-7.Grafana dashboard for showing requests by cordinator
-8.Golang UI 
-9.Save info in inbuilt sqlite so that later we can refer it too
+6.Trim function which trims last of the cordinator metrics which it recevied otherwise memory usage will keep growing
+7.Send more info to the cordinator
+8.Concurrent Tests by cordinator
+9.Grafana dashboard for showing requests by cordinator
+10.Golang UI 
+11.Save info in inbuilt sqlite so that later we can refer it too
 
 Cutoff Date : 1 Jan 2027
 

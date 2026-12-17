@@ -4,6 +4,17 @@ import "time"
 
 type Http_method int
 
+type Ramp_config int
+
+const (
+	Ramp_Undefined Ramp_config = iota
+	Static                     //keep it constant
+	Ramp                       //increase to target load over time fixed interval
+	Stress                     //keep increasing to a higer level until things start breaking
+	Spike                      //keep low and then suddenly jump to a higher level and hold
+
+)
+
 const (
 	unspecified Http_method = 0
 	get         Http_method = 1
@@ -19,7 +30,7 @@ type Config struct {
 	//duration in seconds
 	Duration int
 	// currently only taking static , will write enum for it later currenlty only takes 1 for static test as default
-	Ramp_config int
+	Ramp_config Ramp_config
 	Timeout     int //in seconds
 	Concurrency int //parallel requests sent by the worker
 	//regarding body need to see how well it can go , i have not decided atp of writing code if we need to convert body to json or not
@@ -27,9 +38,10 @@ type Config struct {
 	Body     string
 	TestId   uint32
 	Interval time.Duration //interval time for results to come , an interval time of 2 seconds means metrics are sent every 2 seconds
+	targetRps *uint32
 }
 
-func (c *Config) NewConfig(url string, Http_method Http_method, duration int, RampConfig int, Timeout int, concurrency int, body string, testId uint32, interval time.Duration) *Config {
+func (c *Config) NewConfig(url string, Http_method Http_method, duration int, RampConfig Ramp_config, Timeout int, concurrency int, body string, testId uint32, interval time.Duration,targetRps *uint32) *Config {
 	return &Config{
 		URL:         url,
 		Http_method: Http_method,
@@ -40,23 +52,23 @@ func (c *Config) NewConfig(url string, Http_method Http_method, duration int, Ra
 		Body:        body,
 		TestId:      testId,
 		Interval:    interval,
+		targetRps: targetRps,
 	}
 }
 
-func (c*Config)ConvertHttpMethod()string{
-switch c.Http_method{
-case get:
-	return "GET"
+func (c *Config) ConvertHttpMethod() string {
+	switch c.Http_method {
+	case get:
+		return "GET"
 
-case post:
-	return "POST"
-case delete:
-	return "DELETE"
-case put:
-	return "PUT"
-default :
-return ""
+	case post:
+		return "POST"
+	case delete:
+		return "DELETE"
+	case put:
+		return "PUT"
+	default:
+		return ""
 
+	}
 }
-}
-
