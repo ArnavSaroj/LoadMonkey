@@ -181,6 +181,61 @@ func (WorkerStatus) EnumDescriptor() ([]byte, []int) {
 	return file_proto_serviceMessages_proto_rawDescGZIP(), []int{2}
 }
 
+type RampConfig int32
+
+const (
+	RampConfig_RAMP_UNSPECIFIED RampConfig = 0
+	RampConfig_STATIC           RampConfig = 1
+	RampConfig_RAMP             RampConfig = 2
+	RampConfig_STRESS           RampConfig = 3
+	RampConfig_SPIKE            RampConfig = 4
+)
+
+// Enum value maps for RampConfig.
+var (
+	RampConfig_name = map[int32]string{
+		0: "RAMP_UNSPECIFIED",
+		1: "STATIC",
+		2: "RAMP",
+		3: "STRESS",
+		4: "SPIKE",
+	}
+	RampConfig_value = map[string]int32{
+		"RAMP_UNSPECIFIED": 0,
+		"STATIC":           1,
+		"RAMP":             2,
+		"STRESS":           3,
+		"SPIKE":            4,
+	}
+)
+
+func (x RampConfig) Enum() *RampConfig {
+	p := new(RampConfig)
+	*p = x
+	return p
+}
+
+func (x RampConfig) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (RampConfig) Descriptor() protoreflect.EnumDescriptor {
+	return file_proto_serviceMessages_proto_enumTypes[3].Descriptor()
+}
+
+func (RampConfig) Type() protoreflect.EnumType {
+	return &file_proto_serviceMessages_proto_enumTypes[3]
+}
+
+func (x RampConfig) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use RampConfig.Descriptor instead.
+func (RampConfig) EnumDescriptor() ([]byte, []int) {
+	return file_proto_serviceMessages_proto_rawDescGZIP(), []int{3}
+}
+
 type ConfigInfo struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	WorkerId      uint32                 `protobuf:"varint,1,opt,name=workerId,proto3" json:"workerId,omitempty"`
@@ -188,11 +243,13 @@ type ConfigInfo struct {
 	URL           string                 `protobuf:"bytes,3,opt,name=URL,proto3" json:"URL,omitempty"`
 	HttpMethod    HttpMethod             `protobuf:"varint,4,opt,name=http_method,json=httpMethod,proto3,enum=serviceMessages.HttpMethod" json:"http_method,omitempty"`
 	Duration      int32                  `protobuf:"varint,5,opt,name=Duration,proto3" json:"Duration,omitempty"`
-	RampConfig    int32                  `protobuf:"varint,6,opt,name=RampConfig,proto3" json:"RampConfig,omitempty"`
+	RampConfig    RampConfig             `protobuf:"varint,6,opt,name=RampConfig,proto3,enum=serviceMessages.RampConfig" json:"RampConfig,omitempty"`
 	Timeout       int32                  `protobuf:"varint,7,opt,name=Timeout,proto3" json:"Timeout,omitempty"`
 	Concurrency   int32                  `protobuf:"varint,8,opt,name=Concurrency,proto3" json:"Concurrency,omitempty"`
 	Body          string                 `protobuf:"bytes,9,opt,name=Body,proto3" json:"Body,omitempty"`
 	Interval      *durationpb.Duration   `protobuf:"bytes,10,opt,name=Interval,proto3" json:"Interval,omitempty"`
+	MockLatency   bool                   `protobuf:"varint,11,opt,name=mockLatency,proto3" json:"mockLatency,omitempty"`
+	HomeRegion    Region                 `protobuf:"varint,12,opt,name=homeRegion,proto3,enum=serviceMessages.Region" json:"homeRegion,omitempty"` // optional uint32 targetRps=13;
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -262,11 +319,11 @@ func (x *ConfigInfo) GetDuration() int32 {
 	return 0
 }
 
-func (x *ConfigInfo) GetRampConfig() int32 {
+func (x *ConfigInfo) GetRampConfig() RampConfig {
 	if x != nil {
 		return x.RampConfig
 	}
-	return 0
+	return RampConfig_RAMP_UNSPECIFIED
 }
 
 func (x *ConfigInfo) GetTimeout() int32 {
@@ -295,6 +352,20 @@ func (x *ConfigInfo) GetInterval() *durationpb.Duration {
 		return x.Interval
 	}
 	return nil
+}
+
+func (x *ConfigInfo) GetMockLatency() bool {
+	if x != nil {
+		return x.MockLatency
+	}
+	return false
+}
+
+func (x *ConfigInfo) GetHomeRegion() Region {
+	if x != nil {
+		return x.HomeRegion
+	}
+	return Region_REGION_UNSPECIFIED
 }
 
 type ConfigAck struct {
@@ -817,7 +888,7 @@ var File_proto_serviceMessages_proto protoreflect.FileDescriptor
 
 const file_proto_serviceMessages_proto_rawDesc = "" +
 	"\n" +
-	"\x1bproto/serviceMessages.proto\x12\x0fserviceMessages\x1a\x1egoogle/protobuf/duration.proto\"\xd4\x02\n" +
+	"\x1bproto/serviceMessages.proto\x12\x0fserviceMessages\x1a\x1egoogle/protobuf/duration.proto\"\xcc\x03\n" +
 	"\n" +
 	"ConfigInfo\x12\x1a\n" +
 	"\bworkerId\x18\x01 \x01(\rR\bworkerId\x12\x16\n" +
@@ -825,15 +896,19 @@ const file_proto_serviceMessages_proto_rawDesc = "" +
 	"\x03URL\x18\x03 \x01(\tR\x03URL\x12=\n" +
 	"\vhttp_method\x18\x04 \x01(\x0e2\x1c.serviceMessages.Http_methodR\n" +
 	"httpMethod\x12\x1a\n" +
-	"\bDuration\x18\x05 \x01(\x05R\bDuration\x12\x1e\n" +
+	"\bDuration\x18\x05 \x01(\x05R\bDuration\x12;\n" +
 	"\n" +
-	"RampConfig\x18\x06 \x01(\x05R\n" +
+	"RampConfig\x18\x06 \x01(\x0e2\x1b.serviceMessages.RampConfigR\n" +
 	"RampConfig\x12\x18\n" +
 	"\aTimeout\x18\a \x01(\x05R\aTimeout\x12 \n" +
 	"\vConcurrency\x18\b \x01(\x05R\vConcurrency\x12\x12\n" +
 	"\x04Body\x18\t \x01(\tR\x04Body\x125\n" +
 	"\bInterval\x18\n" +
-	" \x01(\v2\x19.google.protobuf.DurationR\bInterval\"W\n" +
+	" \x01(\v2\x19.google.protobuf.DurationR\bInterval\x12 \n" +
+	"\vmockLatency\x18\v \x01(\bR\vmockLatency\x127\n" +
+	"\n" +
+	"homeRegion\x18\f \x01(\x0e2\x17.serviceMessages.RegionR\n" +
+	"homeRegion\"W\n" +
 	"\tConfigAck\x12\x1a\n" +
 	"\bworkerId\x18\x01 \x01(\rR\bworkerId\x12\x16\n" +
 	"\x06testId\x18\x02 \x01(\rR\x06testId\x12\x16\n" +
@@ -887,7 +962,16 @@ const file_proto_serviceMessages_proto_rawDesc = "" +
 	"\x04IDLE\x10\x01\x12\v\n" +
 	"\aWORKING\x10\x02\x12\n" +
 	"\n" +
-	"\x06FAILED\x10\x032\xde\x02\n" +
+	"\x06FAILED\x10\x03*O\n" +
+	"\n" +
+	"RampConfig\x12\x14\n" +
+	"\x10RAMP_UNSPECIFIED\x10\x00\x12\n" +
+	"\n" +
+	"\x06STATIC\x10\x01\x12\b\n" +
+	"\x04RAMP\x10\x02\x12\n" +
+	"\n" +
+	"\x06STRESS\x10\x03\x12\t\n" +
+	"\x05SPIKE\x10\x042\xde\x02\n" +
 	"\x16ProcessMessagesService\x12I\n" +
 	"\x0eSendConfigInfo\x12\x1b.serviceMessages.ConfigInfo\x1a\x1a.serviceMessages.ConfigAck\x12M\n" +
 	"\x10StartTestMessage\x12\x1a.serviceMessages.StartTest\x1a\x1d.serviceMessages.StartTestAck\x12J\n" +
@@ -908,44 +992,47 @@ func file_proto_serviceMessages_proto_rawDescGZIP() []byte {
 	return file_proto_serviceMessages_proto_rawDescData
 }
 
-var file_proto_serviceMessages_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_proto_serviceMessages_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
 var file_proto_serviceMessages_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_proto_serviceMessages_proto_goTypes = []any{
 	(HttpMethod)(0),               // 0: serviceMessages.Http_method
 	(Region)(0),                   // 1: serviceMessages.Region
 	(WorkerStatus)(0),             // 2: serviceMessages.Worker_status
-	(*ConfigInfo)(nil),            // 3: serviceMessages.ConfigInfo
-	(*ConfigAck)(nil),             // 4: serviceMessages.ConfigAck
-	(*StartTest)(nil),             // 5: serviceMessages.StartTest
-	(*StartTestAck)(nil),          // 6: serviceMessages.StartTestAck
-	(*StopTest)(nil),              // 7: serviceMessages.StopTest
-	(*StopTestAck)(nil),           // 8: serviceMessages.StopTestAck
-	(*InquireWorker)(nil),         // 9: serviceMessages.InquireWorker
-	(*InquireWorkerResponse)(nil), // 10: serviceMessages.InquireWorkerResponse
-	(*WorkerRegistration)(nil),    // 11: serviceMessages.WorkerRegistration
-	(*WorkerRegistrationAck)(nil), // 12: serviceMessages.WorkerRegistrationAck
-	(*durationpb.Duration)(nil),   // 13: google.protobuf.Duration
+	(RampConfig)(0),               // 3: serviceMessages.RampConfig
+	(*ConfigInfo)(nil),            // 4: serviceMessages.ConfigInfo
+	(*ConfigAck)(nil),             // 5: serviceMessages.ConfigAck
+	(*StartTest)(nil),             // 6: serviceMessages.StartTest
+	(*StartTestAck)(nil),          // 7: serviceMessages.StartTestAck
+	(*StopTest)(nil),              // 8: serviceMessages.StopTest
+	(*StopTestAck)(nil),           // 9: serviceMessages.StopTestAck
+	(*InquireWorker)(nil),         // 10: serviceMessages.InquireWorker
+	(*InquireWorkerResponse)(nil), // 11: serviceMessages.InquireWorkerResponse
+	(*WorkerRegistration)(nil),    // 12: serviceMessages.WorkerRegistration
+	(*WorkerRegistrationAck)(nil), // 13: serviceMessages.WorkerRegistrationAck
+	(*durationpb.Duration)(nil),   // 14: google.protobuf.Duration
 }
 var file_proto_serviceMessages_proto_depIdxs = []int32{
 	0,  // 0: serviceMessages.ConfigInfo.http_method:type_name -> serviceMessages.Http_method
-	13, // 1: serviceMessages.ConfigInfo.Interval:type_name -> google.protobuf.Duration
-	2,  // 2: serviceMessages.InquireWorkerResponse.workerStatus:type_name -> serviceMessages.Worker_status
-	1,  // 3: serviceMessages.WorkerRegistration.region:type_name -> serviceMessages.Region
-	3,  // 4: serviceMessages.ProcessMessagesService.SendConfigInfo:input_type -> serviceMessages.ConfigInfo
-	5,  // 5: serviceMessages.ProcessMessagesService.StartTestMessage:input_type -> serviceMessages.StartTest
-	7,  // 6: serviceMessages.ProcessMessagesService.StopTestMessage:input_type -> serviceMessages.StopTest
-	9,  // 7: serviceMessages.ProcessMessagesService.InquireWorkerMessage:input_type -> serviceMessages.InquireWorker
-	11, // 8: serviceMessages.RegistrationMessageService.WorkerRegistrationMessage:input_type -> serviceMessages.WorkerRegistration
-	4,  // 9: serviceMessages.ProcessMessagesService.SendConfigInfo:output_type -> serviceMessages.ConfigAck
-	6,  // 10: serviceMessages.ProcessMessagesService.StartTestMessage:output_type -> serviceMessages.StartTestAck
-	8,  // 11: serviceMessages.ProcessMessagesService.StopTestMessage:output_type -> serviceMessages.StopTestAck
-	10, // 12: serviceMessages.ProcessMessagesService.InquireWorkerMessage:output_type -> serviceMessages.InquireWorkerResponse
-	12, // 13: serviceMessages.RegistrationMessageService.WorkerRegistrationMessage:output_type -> serviceMessages.WorkerRegistrationAck
-	9,  // [9:14] is the sub-list for method output_type
-	4,  // [4:9] is the sub-list for method input_type
-	4,  // [4:4] is the sub-list for extension type_name
-	4,  // [4:4] is the sub-list for extension extendee
-	0,  // [0:4] is the sub-list for field type_name
+	3,  // 1: serviceMessages.ConfigInfo.RampConfig:type_name -> serviceMessages.RampConfig
+	14, // 2: serviceMessages.ConfigInfo.Interval:type_name -> google.protobuf.Duration
+	1,  // 3: serviceMessages.ConfigInfo.homeRegion:type_name -> serviceMessages.Region
+	2,  // 4: serviceMessages.InquireWorkerResponse.workerStatus:type_name -> serviceMessages.Worker_status
+	1,  // 5: serviceMessages.WorkerRegistration.region:type_name -> serviceMessages.Region
+	4,  // 6: serviceMessages.ProcessMessagesService.SendConfigInfo:input_type -> serviceMessages.ConfigInfo
+	6,  // 7: serviceMessages.ProcessMessagesService.StartTestMessage:input_type -> serviceMessages.StartTest
+	8,  // 8: serviceMessages.ProcessMessagesService.StopTestMessage:input_type -> serviceMessages.StopTest
+	10, // 9: serviceMessages.ProcessMessagesService.InquireWorkerMessage:input_type -> serviceMessages.InquireWorker
+	12, // 10: serviceMessages.RegistrationMessageService.WorkerRegistrationMessage:input_type -> serviceMessages.WorkerRegistration
+	5,  // 11: serviceMessages.ProcessMessagesService.SendConfigInfo:output_type -> serviceMessages.ConfigAck
+	7,  // 12: serviceMessages.ProcessMessagesService.StartTestMessage:output_type -> serviceMessages.StartTestAck
+	9,  // 13: serviceMessages.ProcessMessagesService.StopTestMessage:output_type -> serviceMessages.StopTestAck
+	11, // 14: serviceMessages.ProcessMessagesService.InquireWorkerMessage:output_type -> serviceMessages.InquireWorkerResponse
+	13, // 15: serviceMessages.RegistrationMessageService.WorkerRegistrationMessage:output_type -> serviceMessages.WorkerRegistrationAck
+	11, // [11:16] is the sub-list for method output_type
+	6,  // [6:11] is the sub-list for method input_type
+	6,  // [6:6] is the sub-list for extension type_name
+	6,  // [6:6] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_proto_serviceMessages_proto_init() }
@@ -958,7 +1045,7 @@ func file_proto_serviceMessages_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_serviceMessages_proto_rawDesc), len(file_proto_serviceMessages_proto_rawDesc)),
-			NumEnums:      3,
+			NumEnums:      4,
 			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   2,

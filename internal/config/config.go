@@ -23,6 +23,16 @@ const (
 	put         Http_method = 4
 )
 
+type Region int
+
+const (
+	//more regions to be added later only india and usa europr for now
+	REGION_UNSPECIFIED Region = iota
+	IND
+	USA
+	EUROPE
+)
+
 //this is one which the cordinator sends to the worker
 type Config struct {
 	URL         string
@@ -38,10 +48,12 @@ type Config struct {
 	Body     string
 	TestId   uint32
 	Interval time.Duration //interval time for results to come , an interval time of 2 seconds means metrics are sent every 2 seconds
-	targetRps *uint32
+	TargetRps *uint32
+	MockLatency bool //if true region mocking is there otherwise nope 
+	HomeRegion Region //home region for request mocking
 }
 
-func (c *Config) NewConfig(url string, Http_method Http_method, duration int, RampConfig Ramp_config, Timeout int, concurrency int, body string, testId uint32, interval time.Duration,targetRps *uint32) *Config {
+func (c *Config) NewConfig(url string, Http_method Http_method, duration int, RampConfig Ramp_config, Timeout int, concurrency int, body string, testId uint32, interval time.Duration,targetRps *uint32,mockLatency bool,homeRegion int ) *Config {
 	return &Config{
 		URL:         url,
 		Http_method: Http_method,
@@ -52,7 +64,9 @@ func (c *Config) NewConfig(url string, Http_method Http_method, duration int, Ra
 		Body:        body,
 		TestId:      testId,
 		Interval:    interval,
-		targetRps: targetRps,
+		TargetRps: targetRps,
+		MockLatency:true ,
+		HomeRegion: 1,
 	}
 }
 

@@ -49,7 +49,10 @@ message ConfigInfo {
   int32 Concurrency = 8;
   string Body = 9;
   google.protobuf.Duration Interval = 10;
-  optional uint32 targetRps=11;
+  bool mockLatency=11;
+  Region homeRegion=12;
+  // optional uint32 targetRps=13;
+  
 }
 
 message ConfigAck {

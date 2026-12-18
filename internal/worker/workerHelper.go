@@ -40,3 +40,30 @@ func (w *Worker) spikeReq() {
 func (w *Worker) stressReq() {
 
 }
+
+func getMockLatency(homeRegion *Region, workerRegion *Region, mockLatencyOn bool) time.Time {
+	if !mockLatencyOn {
+		return time.Now()
+	}
+
+	if *homeRegion == IND {
+		if *workerRegion == USA {
+			return time.Now().Add(220 * time.Millisecond)
+		} else if *workerRegion == EUROPE {
+			return time.Now().Add(150 * time.Millisecond)
+		}
+	} else if *homeRegion == EUROPE {
+		if *workerRegion == USA {
+			return time.Now().Add(90 * time.Millisecond)
+		} else if *workerRegion == IND {
+			return time.Now().Add(150 * time.Millisecond)
+		}
+	} else if *homeRegion == USA {
+		if *workerRegion == IND {
+			return time.Now().Add(220 * time.Millisecond)
+		} else if *workerRegion == EUROPE {
+			return time.Now().Add(90 * time.Millisecond)
+		}
+	}
+	return time.Now()
+}

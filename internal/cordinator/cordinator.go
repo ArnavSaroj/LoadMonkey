@@ -221,7 +221,7 @@ func (c *Cordinator) SendConfigFunc(client processMessageFiles.ProcessMessagesSe
 		URL:         config.URL,
 		HttpMethod:  processMessageFiles.HttpMethod(config.Http_method),
 		Duration:    int32(c.Config.Duration),
-		RampConfig:  int32(c.Config.Ramp_config),
+		RampConfig:  processMessageFiles.RampConfig(c.Config.Ramp_config),
 		Timeout:     int32(c.Config.Timeout),
 		Concurrency: int32(c.Config.Concurrency),
 		Body:        config.Body,

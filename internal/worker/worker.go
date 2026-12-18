@@ -31,7 +31,8 @@ type Region int
 
 const (
 	//more regions to be added later only india and usa europr for now
-	IND Region = iota
+	REGION_UNSPECIFIED Region = iota
+	IND
 	USA
 	EUROPE
 )
@@ -167,8 +168,8 @@ func (w *Worker) processRequests(ctx context.Context) <-chan *RequestResult {
 					return
 				default:
 				}
-//rate limiter func here for ramp config
-				result := w.sendRequests(ctx) 
+				//rate limiter func here for ramp config
+				result := w.sendRequests(ctx)
 
 				if ctx.Err() != nil {
 					return
@@ -210,11 +211,10 @@ func (w *Worker) sendRequests(ctx context.Context) *RequestResult {
 	startTime := time.Now()
 
 	//for duration passed a context from top
-	//TODO for optimization a trick to do later we are creating new http client per request not reusing it, pass it from top
-	req, err := http.NewRequestWithContext(ctx, w.Config.ConvertHttpMethod(), w.Config.URL, strings.NewReader(w.Config.Body)) 
 
-	
-if err != nil {
+	req, err := http.NewRequestWithContext(ctx, w.Config.ConvertHttpMethod(), w.Config.URL, strings.NewReader(w.Config.Body))
+
+	if err != nil {
 		return &RequestResult{
 			StatusCode: 0,
 			StartedAt:  startTime,
@@ -232,7 +232,7 @@ if err != nil {
 		return &RequestResult{
 			StatusCode: 0,
 			StartedAt:  startTime,
-			EndedAt:    time.Now(),
+			EndedAt:    getMockLatency((*Region)(&w.Config.HomeRegion),w.RegionId,w.Config.MockLatency),
 			Error:      err,
 		}
 
@@ -247,12 +247,12 @@ if err != nil {
 		return &RequestResult{
 			StatusCode: statusCode,
 			StartedAt:  startTime,
-			EndedAt:    time.Now(),
+			EndedAt:    getMockLatency((*Region)(&w.Config.HomeRegion),w.RegionId,w.Config.MockLatency),
 			Error:      err,
 		}
 	}
 
-	endTime := time.Now()
+	endTime :=  getMockLatency((*Region)(&w.Config.HomeRegion),w.RegionId,w.Config.MockLatency)
 
 	return &RequestResult{
 		StatusCode: statusCode,
@@ -440,6 +440,9 @@ func (w *Worker) SendConfigInfo(ctx context.Context, configInfo *processMessageF
 	w.Config.Ramp_config = config.Ramp_config(configInfo.RampConfig)
 	w.Config.TestId = configInfo.TestId
 	w.Config.Interval = configInfo.Interval.AsDuration()
+	w.Config.MockLatency = configInfo.MockLatency
+	w.Config.HomeRegion = config.Region(configInfo.HomeRegion)
+
 	w.client = &http.Client{Timeout: time.Duration(w.Config.Duration) * time.Second}
 
 	// initialise new socket connection and drop old
