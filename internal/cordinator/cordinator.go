@@ -43,6 +43,7 @@ type WorkerInfo struct {
 	Region        Region
 	LastHeartBeat time.Time
 	Metrics       []*metric.Metrics
+	mutex         sync.Mutex
 }
 
 type Cordinator struct {
@@ -65,6 +66,7 @@ func NewWorkerInfo(workerId uint32, worker_status worker_status, workerAddr stri
 		Region:        region,
 		LastHeartBeat: time.Now(),
 		Metrics:       make([]*metric.Metrics, 0),
+		mutex:         sync.Mutex{},
 	}
 }
 
@@ -89,7 +91,6 @@ func (c *Cordinator) StreamMetricsReadings(stream grpc.ClientStreamingServer[dat
 		msg, err := stream.Recv()
 
 		workerId = msg.GetWorkerId()
-
 
 		if err == io.EOF {
 			return stream.SendAndClose(&dataStreamingFiles.AckStreaming{
@@ -133,7 +134,6 @@ func (c *Cordinator) StreamMetricsReadings(stream grpc.ClientStreamingServer[dat
 		}
 
 		//TODO A trim func which trims last of the oldest metrics on its own otherwise memory usage will keep rising forever
-		c.Mutex.Lock()
 
 		currentMetric := &metric.Metrics{
 			Interval_id:    msg.GetIntervalId(),
@@ -147,11 +147,15 @@ func (c *Cordinator) StreamMetricsReadings(stream grpc.ClientStreamingServer[dat
 
 		for _, w := range c.WorkersInfo {
 			if w.WorkerId == workerId {
+
+				w.mutex.Lock()
+				//update last seen to now 
+				w.LastHeartBeat=time.Now()
 				w.Metrics = append(w.Metrics, currentMetric)
+				w.mutex.Unlock()
 				break
 			}
 		}
-		c.Mutex.Unlock()
 
 	}
 
@@ -204,12 +208,17 @@ func (c *Cordinator) EndTestFunc(client processMessageFiles.ProcessMessagesServi
 
 func (c *Cordinator) InquireWorkerFunc(client processMessageFiles.ProcessMessagesServiceClient) (*processMessageFiles.InquireWorkerResponse, error) {
 
+	ctx,cancel:=context.WithTimeout(context.Background(),3*time.Second)
+	defer cancel()
+
+
+
 	req := &processMessageFiles.InquireWorker{
-		Status: "Hey,are you alive??",
+		Status: "Hey?",
 	}
 
 	return client.InquireWorkerMessage(
-		context.Background(), req)
+		ctx, req)
 
 }
 

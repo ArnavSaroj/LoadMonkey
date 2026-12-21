@@ -4,7 +4,7 @@ Set of features i need to add in phase 2 before wiring starting for phase 3
 2.Moving http client up to share connections and not use same ones :Done
 3.Region Wise Request Mocking :Done
 4.Changing http requests types to get , post ,put,update ,delete: Done
-5.Heartbeat+Worker failure handling(More advanced Failure Handling Later like phi accrual )
+5.Heartbeat+Worker failure handling(More advanced Failure Handling Later like phi accrual ):Half done
 6.Trim function which trims last of the cordinator metrics which it recevied otherwise memory usage will keep growing
 7.Send more info to the cordinator
 8.Concurrent Tests by cordinator
