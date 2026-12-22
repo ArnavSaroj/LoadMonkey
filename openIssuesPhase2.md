@@ -1,15 +1,15 @@
 Set of features i need to add in phase 2 before wiring starting for phase 3
 
-1.Ramp Up Testing For this needs to take a Target Load
+1.Ramp Up Testing For this needs to take a Target Load:AFter trim func
 2.Moving http client up to share connections and not use same ones :Done
 3.Region Wise Request Mocking :Done
 4.Changing http requests types to get , post ,put,update ,delete: Done
 5.Heartbeat+Worker failure handling(More advanced Failure Handling Later like phi accrual ):Half done
-6.Trim function which trims last of the cordinator metrics which it recevied otherwise memory usage will keep growing
+6.Trim function which trims last of the cordinator metrics which it recevied otherwise memory usage will keep growing:Done but make it more advanced later
 7.Send more info to the cordinator
 8.Concurrent Tests by cordinator
-9.Grafana dashboard for showing requests by cordinator
-10.Golang UI 
+9.Grafana dashboard for showing requests by cordinator:After ramp testing
+10.Golang UI :After grafana
 11.Save info in inbuilt sqlite so that later we can refer it too
 
 Cutoff Date : 1 Jan 2027
