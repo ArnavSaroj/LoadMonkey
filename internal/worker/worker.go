@@ -157,18 +157,40 @@ func (w *Worker) processRequests(ctx context.Context) <-chan *RequestResult {
 
 	results := make(chan *RequestResult, w.Config.Concurrency)
 	for i := 0; i < w.Config.Concurrency; i++ {
-		wg.Add(1)
+		wg.Add(2)
 
+		//all start with default value 10
+		concurrentTokenBucket := createTokenBucket(uint32(i), 10, 10)
+
+		//used for sending requests runs in another go routine
 		go func(ctx context.Context) {
 			defer wg.Done()
 			for {
-				//passing and listening ctx if its done return otherwise timeout
-				select {
-				case <-ctx.Done():
-					return
-				default:
+
+				//wait for the time , double check again in case refill rate changed during the time we were waiting
+
+				for {
+					if ctx.Err() != nil {
+						return
+					}
+					if concurrentTokenBucket.allowReq() {
+						break
+					}
+
+					wait := concurrentTokenBucket.waitDuration()
+
+					select {
+					case <-ctx.Done():
+						return
+					case <-time.After(wait):
+					}
+
 				}
-				//rate limiter func here for ramp config
+
+				if ctx.Err() != nil {
+					return
+				}
+
 				result := w.sendRequests(ctx)
 
 				if ctx.Err() != nil {
@@ -183,6 +205,41 @@ func (w *Worker) processRequests(ctx context.Context) <-chan *RequestResult {
 				}
 
 			}
+		}(ctx)
+		// this go routine calls the req func which changes the token bucket limits
+		go func(ctx context.Context) {
+			defer wg.Done()
+
+			rampConfigInfo := w.Config.Ramp_config
+
+			if rampConfigInfo == 0 || rampConfigInfo == 1 {
+				return
+			}
+
+			var execute func()
+
+			switch rampConfigInfo {
+			case 2:
+				execute = func() {
+					w.rampReq(w.Config.TargetRps, ctx, concurrentTokenBucket)
+				}
+			case 3:
+				execute = func() {
+					w.stressReq(w.Config.TargetRps, ctx, concurrentTokenBucket)
+
+				}
+			case 4:
+				execute = func() {
+					w.spikeReq(w.Config.TargetRps, ctx, concurrentTokenBucket)
+
+				}
+			default:
+				return
+			}
+
+			// execute the func 
+			execute()
+
 		}(ctx)
 
 	}
@@ -232,7 +289,7 @@ func (w *Worker) sendRequests(ctx context.Context) *RequestResult {
 		return &RequestResult{
 			StatusCode: 0,
 			StartedAt:  startTime,
-			EndedAt:    getMockLatency((*Region)(&w.Config.HomeRegion),w.RegionId,w.Config.MockLatency),
+			EndedAt:    getMockLatency((*Region)(&w.Config.HomeRegion), w.RegionId, w.Config.MockLatency),
 			Error:      err,
 		}
 
@@ -247,12 +304,12 @@ func (w *Worker) sendRequests(ctx context.Context) *RequestResult {
 		return &RequestResult{
 			StatusCode: statusCode,
 			StartedAt:  startTime,
-			EndedAt:    getMockLatency((*Region)(&w.Config.HomeRegion),w.RegionId,w.Config.MockLatency),
+			EndedAt:    getMockLatency((*Region)(&w.Config.HomeRegion), w.RegionId, w.Config.MockLatency),
 			Error:      err,
 		}
 	}
 
-	endTime :=  getMockLatency((*Region)(&w.Config.HomeRegion),w.RegionId,w.Config.MockLatency)
+	endTime := getMockLatency((*Region)(&w.Config.HomeRegion), w.RegionId, w.Config.MockLatency)
 
 	return &RequestResult{
 		StatusCode: statusCode,
