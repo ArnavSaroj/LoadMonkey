@@ -8,8 +8,8 @@ Set of features i need to add in phase 2 before wiring starting for phase 3
 6.Trim function which trims last of the cordinator metrics which it recevied otherwise memory usage will keep growing:Done but make it more advanced later
 7.Send more info to the cordinator
 8.Concurrent Tests by cordinator
-9.Grafana dashboard for showing requests by cordinator:After ramp testing
-10.Golang UI :After grafana
+9.Grafana dashboard for showing requests by cordinator:After ramp testing, this is dropped for now we will be showing graphs in fyne only
+10.Golang UI :After grafana:Current
 11.Save info in inbuilt sqlite so that later we can refer it too
 
 Cutoff Date : 1 Jan 2027
