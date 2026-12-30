@@ -3,6 +3,7 @@ module ArnavSaroj/LoadMonkey.git
 go 1.26.2
 
 require (
+	fyne.io/fyne v1.4.3
 	fyne.io/fyne/v2 v2.8.5
 	google.golang.org/grpc v1.85.0
 	google.golang.org/protobuf v1.36.12
