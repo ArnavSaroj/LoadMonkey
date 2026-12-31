@@ -11,6 +11,8 @@ func StartApp() {
 
 
 	w := a.NewWindow("LoadMonkey")
+	
+	
 
 	w.Resize(fyne.NewSize(1200,800))
 
